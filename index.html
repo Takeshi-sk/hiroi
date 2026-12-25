@@ -18,6 +18,7 @@ button{width:100%;font-size:16px;padding:12px;margin:12px 0;background:var(--ac)
 #reset,.del{background:none;color:var(--fg);border:1px solid var(--line)}
 .del{width:auto;padding:4px 10px;margin:0 0 0 8px;font-size:14px}
 li{margin:8px 0}
+#reset{background:#c62828;color:#fff;border:0}
 </style>
 </head>
 <body>
@@ -38,6 +39,7 @@ li{margin:8px 0}
 <button id="add">リストに追加</button>
 <ol id="list"></ol>
 <p id="total"></p>
+<button id="pdf">PDFにして共有</button>
 <button id="reset">リセット</button>
 <small>面積からの概算です。割付や柄合わせで実際の数量は変わります。</small>
 <script>
@@ -86,6 +88,40 @@ $('reset').onclick=()=>{
 };
 document.addEventListener('input',calc);
 calc();show();
+
+function makePdf(){
+  const lines=['内装数量拾い　'+new Date().toLocaleDateString('ja-JP'),''];
+  items.forEach(x=>lines.push(`${x.name}（${x.size}）`,`　壁：${fmt(x.wall)}`,`　天井：${fmt(x.ceil)}`,''));
+  lines.push(...$('total').textContent.split('\n'));
+  const pages=[];
+  for(let i=0;i<lines.length;i+=36){
+    const c=document.createElement('canvas');c.width=1240;c.height=1754;
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1240,1754);
+    g.fillStyle='#000';g.font='32px sans-serif';
+    lines.slice(i,i+36).forEach((t,n)=>g.fillText(t,80,110+n*44,1080));
+    pages.push(atob(c.toDataURL('image/jpeg',0.9).split(',')[1]));
+  }
+  const obj=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((p,i)=>`${3+i*3} 0 R`).join(' ')}]>>`];
+  pages.forEach((img,i)=>{
+    const n=3+i*3,draw='q 595 0 0 842 0 0 cm /I Do Q';
+    obj.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`,
+      `<</Length ${draw.length}>>stream\n${draw}\nendstream`,
+      `<</Type/XObject/Subtype/Image/Width 1240/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>stream\n${img}\nendstream`);
+  });
+  let out='%PDF-1.4\n';
+  const at=obj.map((o,i)=>{const p=out.length;out+=`${i+1} 0 obj\n${o}\nendobj\n`;return p});
+  const x=out.length;
+  out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n${at.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${obj.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+  return Uint8Array.from(out,ch=>ch.charCodeAt(0));
+}
+$('pdf').onclick=()=>{
+  if(!items.length){alert('先にリストに追加してください');return}
+  const file=new File([makePdf()],'hiroi.pdf',{type:'application/pdf'});
+  const save=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click()};
+  if(navigator.canShare&&navigator.canShare({files:[file]}))
+    navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')save()});
+  else save();
+};
 </script>
 </body>
 </html>
