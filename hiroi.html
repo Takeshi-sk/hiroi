@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>内装数量拾い</title>
+<style>
+:root{--bg:#eef1f0;--fg:#17302c;--box:#fff;--line:#9fb3ae;--ac:#0b6b5b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#122220;--fg:#e4efec;--box:#1b302d;--line:#46635d;--ac:#6fd3bd}}
+body{margin:0 auto;padding:16px;max-width:480px;background:var(--bg);color:var(--fg);font-family:sans-serif}
+h1{font-size:1.4rem;border-bottom:4px double var(--ac);padding-bottom:8px}
+label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:8px}
+input,select{width:9em;font-size:16px;padding:8px;background:var(--box);color:var(--fg);border:1px solid var(--line)}
+#out{background:var(--box);border-left:6px solid var(--ac);padding:4px 14px;line-height:2}
+b{font-size:1.5rem;color:var(--ac)}
+small{display:block;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>内装数量拾い（ボード・クロス）</h1>
+<label>間口 (m)<input id="w" type="number" inputmode="decimal" min="0" step="0.01" value="3.64"></label>
+<label>奥行 (m)<input id="d" type="number" inputmode="decimal" min="0" step="0.01" value="2.73"></label>
+<label>天井高 (m)<input id="h" type="number" inputmode="decimal" min="0" step="0.01" value="2.4"></label>
+<label>開口面積の合計 (㎡)<input id="o" type="number" inputmode="decimal" min="0" step="0.01" value="3"></label>
+<label>天井も含める<select id="c"><option value="1">含める</option><option value="0">壁のみ</option></select></label>
+<label>ボード寸法<select id="s"><option value="1.6562">3×6</option><option value="2.2022">3×8</option></select></label>
+<label>貼り枚数<select id="n"><option value="1">1枚貼り</option><option value="2">2枚貼り</option></select></label>
+<label>ボードのロス率 (%)<input id="lb" type="number" min="0" value="5"></label>
+<label>クロス有効幅 (m)<input id="cw" type="number" min="0.1" step="0.01" value="0.9"></label>
+<label>クロスのロス率 (%)<input id="lc" type="number" min="0" value="10"></label>
+<div id="out" aria-live="polite"></div>
+<small>面積からの概算です。割付や柄合わせで実際の数量は変わります。</small>
+<script>
+const v=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
+function calc(){
+  const wall=Math.max(0,2*(v('w')+v('d'))*v('h')-v('o'));
+  const area=wall+v('w')*v('d')*v('c');
+  const boards=Math.ceil(area*v('n')*(1+v('lb')/100)/v('s'));
+  const cloth=v('cw')>0?Math.ceil(area*(1+v('lc')/100)/v('cw')):0;
+  document.getElementById('out').innerHTML=
+    `<p>施工面積 <b>${area.toFixed(2)}</b> ㎡<br>ボード <b>${boards}</b> 枚<br>クロス <b>${cloth}</b> m</p>`;
+}
+document.addEventListener('input',calc);
+calc();
+</script>
+</body>
+</html>
