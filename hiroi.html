@@ -22,15 +22,17 @@ li{margin:8px 0}
 </head>
 <body>
 <h1>内装数量拾い（ボード・クロス）</h1>
-<label>横幅 (m)<input id="w" type="number" inputmode="decimal" min="0" step="0.01" value="3.64"></label>
-<label>奥行 (m)<input id="d" type="number" inputmode="decimal" min="0" step="0.01" value="2.73"></label>
-<label>天井高 (m)<input id="h" type="number" inputmode="decimal" min="0" step="0.01" value="2.4"></label>
-<label>開口面積の合計 (㎡)<input id="o" type="number" inputmode="decimal" min="0" step="0.01" value="3"></label>
+<label>横幅 (mm)<input id="w" type="number" inputmode="numeric" min="0" step="1" value="3640"></label>
+<label>縦幅 (mm)<input id="d" type="number" inputmode="numeric" min="0" step="1" value="2730"></label>
+<label>天井高 (mm)<input id="h" type="number" inputmode="numeric" min="0" step="1" value="2400"></label>
+<label>開口の幅 (mm)<input id="ow" type="number" inputmode="numeric" min="0" step="1" value="1650"></label>
+<label>開口の高さ (mm)<input id="oh" type="number" inputmode="numeric" min="0" step="1" value="1800"></label>
+<label>開口の箇所数<input id="on" type="number" inputmode="numeric" min="0" step="1" value="1"></label>
 <label>天井も含める<select id="c"><option value="1">含める</option><option value="0">壁のみ</option></select></label>
 <label>ボード寸法<select id="s"><option value="1.6562">3×6</option><option value="2.2022">3×8</option></select></label>
 <label>貼り枚数<select id="n"><option value="1">1枚貼り</option><option value="2">2枚貼り</option></select></label>
 <label>ボードのロス率 (%)<input id="lb" type="number" min="0" value="5"></label>
-<label>クロス有効幅 (m)<input id="cw" type="number" min="0.1" step="0.01" value="0.9"></label>
+<label>クロス有効幅 (mm)<input id="cw" type="number" min="100" step="1" value="900"></label>
 <label>クロスのロス率 (%)<input id="lc" type="number" min="0" value="10"></label>
 <div id="out" aria-live="polite"></div>
 <label>部屋名<input id="name" type="text" placeholder="例: 会議室"></label>
@@ -42,10 +44,11 @@ li{margin:8px 0}
 <script>
 const v=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
 function calc(){
-  const wall=Math.max(0,2*(v('w')+v('d'))*v('h')-v('o'));
-  const area=wall+v('w')*v('d')*v('c');
+  const m=id=>v(id)/1000;
+  const wall=Math.max(0,2*(m('w')+m('d'))*m('h')-m('ow')*m('oh')*v('on'));
+  const area=wall+m('w')*m('d')*v('c');
   const boards=Math.ceil(area*v('n')*(1+v('lb')/100)/v('s'));
-  const cloth=v('cw')>0?Math.ceil(area*(1+v('lc')/100)/v('cw')):0;
+  const cloth=v('cw')>0?Math.ceil(area*(1+v('lc')/100)/m('cw')):0;
   cur={area,boards,cloth};
   document.getElementById('out').innerHTML=
     `<p>施工面積 <b>${area.toFixed(2)}</b> ㎡<br>ボード <b>${boards}</b> 枚<br>クロス <b>${cloth}</b> m</p>`;
