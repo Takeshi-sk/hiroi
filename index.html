@@ -60,6 +60,7 @@ summary{padding:10px;border:1px solid var(--ac);color:var(--ac);text-align:cente
 <button id="pdf">PDFにして共有</button>
 <button id="reset">リセット</button>
 <small>面積からの概算です。割付や柄合わせで実際の数量は変わります。</small>
+<footer style="text-align:center;margin-top:24px;font-size:14px">制作者：sasaki</footer>
 <script>
 const v=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
 const openings=()=>[...document.querySelectorAll('.op')].reduce((t,r)=>{
