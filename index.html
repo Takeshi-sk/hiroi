@@ -20,13 +20,17 @@ button{width:100%;font-size:16px;padding:12px;margin:12px 0;background:var(--ac)
 li{margin:8px 0}
 #reset{background:#c62828;color:#fff;border:0}
 summary{padding:10px;border:1px solid var(--ac);color:var(--ac);text-align:center;cursor:pointer}
+.op{display:flex;gap:6px;align-items:flex-end;margin:8px 0;font-size:14px}
+.op span{flex:1;min-width:0}
+.op input{display:block;width:100%;box-sizing:border-box}
+.op .del{white-space:nowrap;padding:10px 8px}
 </style>
 </head>
 <body>
 <h1>内装数量拾い（ボード・クロス）</h1>
 <details><summary>使い方</summary>
 <ol>
-<li>横幅・縦幅・天井高と開口の寸法をmmで入力します。開口がなければ箇所数を0にします。</li>
+<li>横幅・縦幅・天井高と開口の寸法をmmで入力します。開口は「＋ 開口を追加」でいくつでも入れられます。</li>
 <li>ボード寸法、貼り枚数、ロス率、クロス有効幅を確認します。</li>
 <li>部屋名を入れて「リストに追加」を押します。</li>
 <li>「PDFにして共有」で一覧を送れます。</li>
@@ -38,9 +42,8 @@ summary{padding:10px;border:1px solid var(--ac);color:var(--ac);text-align:cente
 <label>横幅 (mm)<input id="w" type="number" inputmode="numeric" min="0" step="1" value="3640"></label>
 <label>縦幅 (mm)<input id="d" type="number" inputmode="numeric" min="0" step="1" value="2730"></label>
 <label>天井高 (mm)<input id="h" type="number" inputmode="numeric" min="0" step="1" value="2400"></label>
-<label>開口の幅 (mm)<input id="ow" type="number" inputmode="numeric" min="0" step="1" value="1650"></label>
-<label>開口の高さ (mm)<input id="oh" type="number" inputmode="numeric" min="0" step="1" value="1800"></label>
-<label>開口の箇所数<input id="on" type="number" inputmode="numeric" min="0" step="1" value="1"></label>
+<div id="ops"></div>
+<button id="addop" type="button">＋ 開口を追加</button>
 <label>ボード寸法<select id="s"><option value="1.6562">3×6</option><option value="2.2022">3×8</option></select></label>
 <label>貼り枚数<select id="n"><option value="1">1枚貼り</option><option value="2">2枚貼り</option></select></label>
 <label>ボードのロス率 (%)<input id="lb" type="number" min="0" value="5"></label>
@@ -56,9 +59,21 @@ summary{padding:10px;border:1px solid var(--ac);color:var(--ac);text-align:cente
 <small>面積からの概算です。割付や柄合わせで実際の数量は変わります。</small>
 <script>
 const v=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
+const openings=()=>[...document.querySelectorAll('.op')].reduce((t,r)=>{
+  const [a,b,n]=[...r.querySelectorAll('input')].map(e=>Math.max(0,parseFloat(e.value)||0));
+  return t+a/1000*b/1000*n;
+},0);
+function addOpening(){
+  const r=document.createElement('div');
+  r.className='op';
+  r.innerHTML='<span>幅<input type="number" inputmode="numeric" min="0" placeholder="mm"></span><span>高さ<input type="number" inputmode="numeric" min="0" placeholder="mm"></span><span>箇所<input type="number" inputmode="numeric" min="0" value="1"></span><button type="button" class="del">削除</button>';
+  r.querySelector('button').onclick=()=>{r.remove();calc()};
+  document.getElementById('ops').append(r);
+}
+const clearOpenings=()=>{document.getElementById('ops').textContent='';addOpening()};
 function calc(){
   const m=id=>v(id)/1000;
-  const wall=Math.max(0,2*(m('w')+m('d'))*m('h')-m('ow')*m('oh')*v('on'));
+  const wall=Math.max(0,2*(m('w')+m('d'))*m('h')-openings());
   const ceil=m('w')*m('d');
   const q=a=>({a,b:Math.ceil(a*v('n')*(1+v('lb')/100)/v('s')),c:v('cw')>0?Math.ceil(a*(1+v('lc')/100)/m('cw')):0});
   cur={wall:q(wall),ceil:q(ceil)};
@@ -89,7 +104,7 @@ function show(){
 }
 $('add').onclick=()=>{
   items.push({...cur,name:$('name').value||`部屋${items.length+1}`,size:$('s').selectedOptions[0].text});
-  $('name').value='';show();
+  $('name').value='';clearOpenings();calc();show();
 };
 $('reset').onclick=()=>{
   if(!confirm('リストと入力をすべて消しますか？'))return;
@@ -97,12 +112,13 @@ $('reset').onclick=()=>{
   document.querySelectorAll('input').forEach(e=>e.value=e.defaultValue);
   document.querySelectorAll('select').forEach(e=>e.selectedIndex=0);
   try{localStorage.removeItem('hiroiTitle')}catch(e){}
-  calc();show();
+  clearOpenings();calc();show();
 };
+$('addop').onclick=()=>{addOpening();calc()};
 try{$('title').value=localStorage.getItem('hiroiTitle')||''}catch(e){}
 $('title').oninput=()=>{try{localStorage.setItem('hiroiTitle',$('title').value)}catch(e){}};
 document.addEventListener('input',calc);
-calc();show();
+clearOpenings();calc();show();
 
 function makePdf(){
   const title=$('title').value.trim();
