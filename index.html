@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>内装数量拾い</title>
+<style>
+:root{--bg:#eef1f0;--fg:#17302c;--box:#fff;--line:#9fb3ae;--ac:#0b6b5b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#122220;--fg:#e4efec;--box:#1b302d;--line:#46635d;--ac:#6fd3bd}}
+body{margin:0 auto;padding:16px;max-width:480px;background:var(--bg);color:var(--fg);font-family:sans-serif}
+h1{font-size:1.4rem;border-bottom:4px double var(--ac);padding-bottom:8px}
+label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:8px}
+input,select{width:9em;font-size:16px;padding:8px;background:var(--box);color:var(--fg);border:1px solid var(--line)}
+#out{background:var(--box);border-left:6px solid var(--ac);padding:4px 14px;line-height:2}
+b{font-size:1.5rem;color:var(--ac)}
+small{display:block;margin-top:12px}
+button{width:100%;font-size:16px;padding:12px;margin:12px 0;background:var(--ac);color:var(--bg);border:0}
+#reset,.del{background:none;color:var(--fg);border:1px solid var(--line)}
+.del{width:auto;padding:4px 10px;margin:0 0 0 8px;font-size:14px}
+li{margin:8px 0}
+#reset{background:#c62828;color:#fff;border:0}
+summary{padding:10px;border:1px solid var(--ac);color:var(--ac);text-align:center;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>内装数量拾い（ボード・クロス）</h1>
+<details><summary>使い方</summary>
+<ol>
+<li>横幅・縦幅・天井高と開口の寸法をmmで入力します。開口がなければ箇所数を0にします。</li>
+<li>ボード寸法、貼り枚数、ロス率、クロス有効幅を確認します。</li>
+<li>部屋名を入れて「リストに追加」を押します。</li>
+<li>「PDFにして共有」で一覧を送れます。</li>
+<li>「削除」は1部屋、「リセット」はすべて消します。</li>
+</ol>
+<p>面積からの概算です。発注前に確認してください。一覧はこの端末のブラウザに保存されます。</p>
+</details>
+<label>件名<input id="title" type="text" placeholder="例: 〇〇邸 内装"></label>
+<label>横幅 (mm)<input id="w" type="number" inputmode="numeric" min="0" step="1" value="3640"></label>
+<label>縦幅 (mm)<input id="d" type="number" inputmode="numeric" min="0" step="1" value="2730"></label>
+<label>天井高 (mm)<input id="h" type="number" inputmode="numeric" min="0" step="1" value="2400"></label>
+<label>開口の幅 (mm)<input id="ow" type="number" inputmode="numeric" min="0" step="1" value="1650"></label>
+<label>開口の高さ (mm)<input id="oh" type="number" inputmode="numeric" min="0" step="1" value="1800"></label>
+<label>開口の箇所数<input id="on" type="number" inputmode="numeric" min="0" step="1" value="1"></label>
+<label>ボード寸法<select id="s"><option value="1.6562">3×6</option><option value="2.2022">3×8</option></select></label>
+<label>貼り枚数<select id="n"><option value="1">1枚貼り</option><option value="2">2枚貼り</option></select></label>
+<label>ボードのロス率 (%)<input id="lb" type="number" min="0" value="5"></label>
+<label>クロス有効幅 (mm)<input id="cw" type="number" min="100" step="1" value="900"></label>
+<label>クロスのロス率 (%)<input id="lc" type="number" min="0" value="10"></label>
+<div id="out" aria-live="polite"></div>
+<label>部屋名<input id="name" type="text" placeholder="例: 会議室"></label>
+<button id="add">リストに追加</button>
+<ol id="list"></ol>
+<p id="total"></p>
+<button id="pdf">PDFにして共有</button>
+<button id="reset">リセット</button>
+<small>面積からの概算です。割付や柄合わせで実際の数量は変わります。</small>
+<script>
+const v=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
+function calc(){
+  const m=id=>v(id)/1000;
+  const wall=Math.max(0,2*(m('w')+m('d'))*m('h')-m('ow')*m('oh')*v('on'));
+  const ceil=m('w')*m('d');
+  const q=a=>({a,b:Math.ceil(a*v('n')*(1+v('lb')/100)/v('s')),c:v('cw')>0?Math.ceil(a*(1+v('lc')/100)/m('cw')):0});
+  cur={wall:q(wall),ceil:q(ceil)};
+  document.getElementById('out').innerHTML=[['壁',cur.wall],['天井',cur.ceil]].map(([t,x])=>
+    `<p>${t} <b>${x.a.toFixed(2)}</b> ㎡<br>ボード <b>${x.b}</b> 枚／クロス <b>${x.c}</b> m</p>`).join('');
+}
+const $=id=>document.getElementById(id);
+let cur,items=[];
+try{items=JSON.parse(localStorage.getItem('hiroiList2'))||[]}catch(e){}
+const fmt=x=>`${x.a.toFixed(2)}㎡・ボード ${x.b}枚・クロス ${x.c}m`;
+function show(){
+  $('list').textContent='';
+  items.forEach((x,i)=>{
+    const li=document.createElement('li'),b=document.createElement('button');
+    li.textContent=`${x.name}（${x.size}）\n壁：${fmt(x.wall)}\n天井：${fmt(x.ceil)}`;
+    li.style.whiteSpace='pre-line';
+    b.textContent='削除';b.className='del';
+    b.onclick=()=>{items.splice(i,1);show()};
+    li.append(b);$('list').append(li);
+  });
+  const total=(list,k)=>list.reduce((t,x)=>({a:t.a+x[k].a,b:t.b+x[k].b,c:t.c+x[k].c}),{a:0,b:0,c:0});
+  $('total').style.whiteSpace='pre-line';
+  $('total').textContent=[...new Set(items.map(x=>x.size))].map(z=>{
+    const l=items.filter(x=>x.size===z);
+    return `合計（${z}）\n壁：${fmt(total(l,'wall'))}\n天井：${fmt(total(l,'ceil'))}`;
+  }).join('\n');
+  try{localStorage.setItem('hiroiList2',JSON.stringify(items))}catch(e){}
+}
+$('add').onclick=()=>{
+  items.push({...cur,name:$('name').value||`部屋${items.length+1}`,size:$('s').selectedOptions[0].text});
+  $('name').value='';show();
+};
+$('reset').onclick=()=>{
+  if(!confirm('リストと入力をすべて消しますか？'))return;
+  items=[];
+  document.querySelectorAll('input').forEach(e=>e.value=e.defaultValue);
+  document.querySelectorAll('select').forEach(e=>e.selectedIndex=0);
+  try{localStorage.removeItem('hiroiTitle')}catch(e){}
+  calc();show();
+};
+try{$('title').value=localStorage.getItem('hiroiTitle')||''}catch(e){}
+$('title').oninput=()=>{try{localStorage.setItem('hiroiTitle',$('title').value)}catch(e){}};
+document.addEventListener('input',calc);
+calc();show();
+
+function makePdf(){
+  const title=$('title').value.trim();
+  const lines=[...(title?['件名：'+title]:[]),'内装数量拾い　'+new Date().toLocaleDateString('ja-JP'),''];
+  items.forEach(x=>lines.push(`${x.name}（${x.size}）`,`　壁：${fmt(x.wall)}`,`　天井：${fmt(x.ceil)}`,''));
+  lines.push(...$('total').textContent.split('\n'));
+  const pages=[];
+  for(let i=0;i<lines.length;i+=36){
+    const c=document.createElement('canvas');c.width=1240;c.height=1754;
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1240,1754);
+    g.fillStyle='#000';g.font='32px sans-serif';
+    lines.slice(i,i+36).forEach((t,n)=>g.fillText(t,80,110+n*44,1080));
+    pages.push(atob(c.toDataURL('image/jpeg',0.9).split(',')[1]));
+  }
+  const obj=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((p,i)=>`${3+i*3} 0 R`).join(' ')}]>>`];
+  pages.forEach((img,i)=>{
+    const n=3+i*3,draw='q 595 0 0 842 0 0 cm /I Do Q';
+    obj.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`,
+      `<</Length ${draw.length}>>stream\n${draw}\nendstream`,
+      `<</Type/XObject/Subtype/Image/Width 1240/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>stream\n${img}\nendstream`);
+  });
+  let out='%PDF-1.4\n';
+  const at=obj.map((o,i)=>{const p=out.length;out+=`${i+1} 0 obj\n${o}\nendobj\n`;return p});
+  const x=out.length;
+  out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n${at.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${obj.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+  return Uint8Array.from(out,ch=>ch.charCodeAt(0));
+}
+$('pdf').onclick=()=>{
+  if(!items.length){alert('先にリストに追加してください');return}
+  const file=new File([makePdf()],($('title').value.trim().replace(/[\\/:*?"<>|]/g,'_')||'hiroi')+'.pdf',{type:'application/pdf'});
+  const save=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click()};
+  if(navigator.canShare&&navigator.canShare({files:[file]}))
+    navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')save()});
+  else save();
+};
+</script>
+</body>
+</html>
