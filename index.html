@@ -19,10 +19,21 @@ button{width:100%;font-size:16px;padding:12px;margin:12px 0;background:var(--ac)
 .del{width:auto;padding:4px 10px;margin:0 0 0 8px;font-size:14px}
 li{margin:8px 0}
 #reset{background:#c62828;color:#fff;border:0}
+summary{padding:10px;border:1px solid var(--ac);color:var(--ac);text-align:center;cursor:pointer}
 </style>
 </head>
 <body>
 <h1>内装数量拾い（ボード・クロス）</h1>
+<details><summary>使い方</summary>
+<ol>
+<li>横幅・縦幅・天井高と開口の寸法をmmで入力します。開口がなければ箇所数を0にします。</li>
+<li>ボード寸法、貼り枚数、ロス率、クロス有効幅を確認します。</li>
+<li>部屋名を入れて「リストに追加」を押します。</li>
+<li>「PDFにして共有」で一覧を送れます。</li>
+<li>「削除」は1部屋、「リセット」はすべて消します。</li>
+</ol>
+<p>面積からの概算です。発注前に確認してください。一覧はこの端末のブラウザに保存されます。</p>
+</details>
 <label>横幅 (mm)<input id="w" type="number" inputmode="numeric" min="0" step="1" value="3640"></label>
 <label>縦幅 (mm)<input id="d" type="number" inputmode="numeric" min="0" step="1" value="2730"></label>
 <label>天井高 (mm)<input id="h" type="number" inputmode="numeric" min="0" step="1" value="2400"></label>
