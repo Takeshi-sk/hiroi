@@ -34,6 +34,7 @@ summary{padding:10px;border:1px solid var(--ac);color:var(--ac);text-align:cente
 </ol>
 <p>面積からの概算です。発注前に確認してください。一覧はこの端末のブラウザに保存されます。</p>
 </details>
+<label>件名<input id="title" type="text" placeholder="例: 〇〇邸 内装"></label>
 <label>横幅 (mm)<input id="w" type="number" inputmode="numeric" min="0" step="1" value="3640"></label>
 <label>縦幅 (mm)<input id="d" type="number" inputmode="numeric" min="0" step="1" value="2730"></label>
 <label>天井高 (mm)<input id="h" type="number" inputmode="numeric" min="0" step="1" value="2400"></label>
@@ -95,13 +96,17 @@ $('reset').onclick=()=>{
   items=[];
   document.querySelectorAll('input').forEach(e=>e.value=e.defaultValue);
   document.querySelectorAll('select').forEach(e=>e.selectedIndex=0);
+  try{localStorage.removeItem('hiroiTitle')}catch(e){}
   calc();show();
 };
+try{$('title').value=localStorage.getItem('hiroiTitle')||''}catch(e){}
+$('title').oninput=()=>{try{localStorage.setItem('hiroiTitle',$('title').value)}catch(e){}};
 document.addEventListener('input',calc);
 calc();show();
 
 function makePdf(){
-  const lines=['内装数量拾い　'+new Date().toLocaleDateString('ja-JP'),''];
+  const title=$('title').value.trim();
+  const lines=[...(title?['件名：'+title]:[]),'内装数量拾い　'+new Date().toLocaleDateString('ja-JP'),''];
   items.forEach(x=>lines.push(`${x.name}（${x.size}）`,`　壁：${fmt(x.wall)}`,`　天井：${fmt(x.ceil)}`,''));
   lines.push(...$('total').textContent.split('\n'));
   const pages=[];
@@ -127,7 +132,7 @@ function makePdf(){
 }
 $('pdf').onclick=()=>{
   if(!items.length){alert('先にリストに追加してください');return}
-  const file=new File([makePdf()],'hiroi.pdf',{type:'application/pdf'});
+  const file=new File([makePdf()],($('title').value.trim().replace(/[\\/:*?"<>|]/g,'_')||'hiroi')+'.pdf',{type:'application/pdf'});
   const save=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click()};
   if(navigator.canShare&&navigator.canShare({files:[file]}))
     navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')save()});
