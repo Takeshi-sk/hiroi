@@ -33,7 +33,7 @@ summary{padding:10px;border:1px solid var(--ac);color:var(--ac);text-align:cente
 <li>横幅・縦幅・天井高と開口の寸法をmmで入力します。開口は「＋ 開口を追加」でいくつでも入れられます。</li>
 <li>ボード寸法、貼り枚数、ロス率、クロス有効幅を確認します。</li>
 <li>部屋名を入れて「リストに追加」を押します。</li>
-<li>写真は「リストに追加」の前に選ぶと、その部屋に付きます。ページを閉じると消えます。</li>
+<li>写真は「リストに追加」の前に選ぶと、その部屋に付きます。追加済みの部屋は「写真を付ける部屋」で選びます。写真はタップで削除できます。ページを閉じると消えます。</li>
 <li>「PDFにして共有」で一覧を送れます。</li>
 <li>「削除」は1部屋、「リセット」はすべて消します。</li>
 </ol>
@@ -52,6 +52,7 @@ summary{padding:10px;border:1px solid var(--ac);color:var(--ac);text-align:cente
 <label>クロスのロス率 (%)<input id="lc" type="number" min="0" value="10"></label>
 <div id="out" aria-live="polite"></div>
 <label>部屋名<input id="name" type="text" placeholder="例: 会議室"></label>
+<label>写真を付ける部屋<select id="target"></select></label>
 <label>この部屋の写真<input id="photo" type="file" accept="image/*" multiple></label>
 <div id="photos"></div>
 <button id="add">リストに追加</button>
@@ -89,14 +90,20 @@ let cur,items=[];
 try{items=JSON.parse(localStorage.getItem('hiroiList2'))||[]}catch(e){}
 const fmt=x=>`${x.a.toFixed(2)}㎡・ボード ${x.b}枚・クロス ${x.c}m`;
 function show(){
+  const keep=$('target').value;
+  $('target').textContent='';
+  [{id:'',name:'これから追加する部屋'},...items].forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.name;$('target').append(o)});
+  $('target').value=items.some(x=>String(x.id)===keep)?keep:'';
   $('list').textContent='';
   items.forEach((x,i)=>{
     const li=document.createElement('li'),b=document.createElement('button');
-    li.textContent=`${x.name}（${x.size}）\n壁：${fmt(x.wall)}\n天井：${fmt(x.ceil)}\n写真：${(roomPhotos[x.id]||[]).length}枚`;
+    li.textContent=`${x.name}（${x.size}）\n壁：${fmt(x.wall)}\n天井：${fmt(x.ceil)}`;
     li.style.whiteSpace='pre-line';
     b.textContent='削除';b.className='del';
     b.onclick=()=>{items.splice(i,1);show()};
-    li.append(b);$('list').append(li);
+    li.append(b);
+    (roomPhotos[x.id]||[]).forEach(p=>{const t=new Image();t.src=p.src;t.style.cssText='display:inline-block;max-width:45%;max-height:140px;margin:4px';t.title='タップで削除';t.onclick=()=>{if(confirm('この写真を削除しますか？')){roomPhotos[x.id]=roomPhotos[x.id].filter(q=>q!==p);show()}};li.append(t)});
+    $('list').append(li);
   });
   const total=(list,k)=>list.reduce((t,x)=>({a:t.a+x[k].a,b:t.b+x[k].b,c:t.c+x[k].c}),{a:0,b:0,c:0});
   $('total').style.whiteSpace='pre-line';
@@ -139,37 +146,45 @@ function showPhotos(){
   });
 }
 $('photo').onchange=async e=>{
+  const id=$('target').value;
   for(const f of [...e.target.files]){
     const img=new Image(),url=URL.createObjectURL(f);img.src=url;
-    try{await img.decode();photos.push(img);showPhotos()}catch(err){alert(f.name+' を読み込めませんでした')}
+    try{await img.decode();if(id){(roomPhotos[id]=roomPhotos[id]||[]).push(img);show()}else{photos.push(img);showPhotos()}}catch(err){alert(f.name+' を読み込めませんでした')}
   }
   e.target.value='';
 };
 function makePdf(){
+  const pages=[];let c,g,y,col=0;
+  const flush=()=>{if(c)pages.push(atob(c.toDataURL('image/jpeg',0.85).split(',')[1]))};
+  const page=()=>{
+    flush();c=document.createElement('canvas');c.width=1240;c.height=1754;
+    g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1240,1754);y=80;col=0;
+  };
+  const endRow=()=>{if(col){y+=420;col=0}};
+  const need=h=>{if(y+h>1690)page()};
+  const text=t=>{endRow();need(44);g.fillStyle='#000';g.font='32px sans-serif';g.fillText(t,80,y+32,1080);y+=44};
+  const images=list=>{
+    list.forEach(p=>{
+      if(!col)need(420);
+      const k=Math.min(530/p.naturalWidth,400/p.naturalHeight),w=p.naturalWidth*k,h=p.naturalHeight*k;
+      g.drawImage(p,80+col*550+(530-w)/2,y+10,w,h);
+      if(++col===2)endRow();
+    });
+    endRow();
+  };
+  page();
   const title=$('title').value.trim();
-  const lines=[...(title?['件名：'+title]:[]),'内装数量拾い　'+new Date().toLocaleDateString('ja-JP'),''];
-  items.forEach(x=>lines.push(`${x.name}（${x.size}）`,`　壁：${fmt(x.wall)}`,`　天井：${fmt(x.ceil)}`,''));
-  lines.push(...$('total').textContent.split('\n'));
-  const pages=[];
-  for(let i=0;i<lines.length;i+=36){
-    const c=document.createElement('canvas');c.width=1240;c.height=1754;
-    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1240,1754);
-    g.fillStyle='#000';g.font='32px sans-serif';
-    lines.slice(i,i+36).forEach((t,n)=>g.fillText(t,80,110+n*44,1080));
-    pages.push(atob(c.toDataURL('image/jpeg',0.9).split(',')[1]));
-  }
-  [...items.map(x=>[x.name,roomPhotos[x.id]||[]]),['未追加の写真',photos]].forEach(([name,list])=>{
-    for(let i=0;i<list.length;i+=2){
-      const c=document.createElement('canvas');c.width=1240;c.height=1754;
-      const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1240,1754);
-      g.fillStyle='#000';g.font='40px sans-serif';g.fillText(name,80,90,1080);
-      list.slice(i,i+2).forEach((p,n)=>{
-        const k=Math.min(1080/p.naturalWidth,760/p.naturalHeight),w=p.naturalWidth*k,h=p.naturalHeight*k;
-        g.drawImage(p,(1240-w)/2,130+n*800+(760-h)/2,w,h);
-      });
-      pages.push(atob(c.toDataURL('image/jpeg',0.85).split(',')[1]));
-    }
+  if(title)text('件名：'+title);
+  text('内装数量拾い　'+new Date().toLocaleDateString('ja-JP'));text('');
+  items.forEach(x=>{
+    const list=roomPhotos[x.id]||[];
+    need(list.length?552:132);
+    text(`${x.name}（${x.size}）`);text(`　壁：${fmt(x.wall)}`);text(`　天井：${fmt(x.ceil)}`);
+    images(list);text('');
   });
+  $('total').textContent.split('\n').forEach(text);
+  if(photos.length){text('');need(464);text('未追加の写真');images(photos)}
+  flush();
   const obj=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((p,i)=>`${3+i*3} 0 R`).join(' ')}]>>`];
   pages.forEach((img,i)=>{
     const n=3+i*3,draw='q 595 0 0 842 0 0 cm /I Do Q';
