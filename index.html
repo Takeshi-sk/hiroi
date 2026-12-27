@@ -87,6 +87,8 @@ function calc(){
 }
 const $=id=>document.getElementById(id);
 let cur,items=[];
+let photos=[];
+const roomPhotos={};
 try{items=JSON.parse(localStorage.getItem('hiroiList2'))||[]}catch(e){}
 const fmt=x=>`${x.a.toFixed(2)}㎡・ボード ${x.b}枚・クロス ${x.c}m`;
 function show(){
@@ -133,8 +135,6 @@ $('title').oninput=()=>{try{localStorage.setItem('hiroiTitle',$('title').value)}
 document.addEventListener('input',calc);
 clearOpenings();calc();show();
 
-let photos=[];
-const roomPhotos={};
 function showPhotos(){
   $('photos').textContent='';
   photos.forEach((p,i)=>{
