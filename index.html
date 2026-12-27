@@ -33,7 +33,7 @@ summary{padding:10px;border:1px solid var(--ac);color:var(--ac);text-align:cente
 <li>横幅・縦幅・天井高と開口の寸法をmmで入力します。開口は「＋ 開口を追加」でいくつでも入れられます。</li>
 <li>ボード寸法、貼り枚数、ロス率、クロス有効幅を確認します。</li>
 <li>部屋名を入れて「リストに追加」を押します。</li>
-<li>写真は何枚でも追加でき、PDFに載ります。ページを閉じると消えます。</li>
+<li>写真は「リストに追加」の前に選ぶと、その部屋に付きます。ページを閉じると消えます。</li>
 <li>「PDFにして共有」で一覧を送れます。</li>
 <li>「削除」は1部屋、「リセット」はすべて消します。</li>
 </ol>
@@ -52,11 +52,11 @@ summary{padding:10px;border:1px solid var(--ac);color:var(--ac);text-align:cente
 <label>クロスのロス率 (%)<input id="lc" type="number" min="0" value="10"></label>
 <div id="out" aria-live="polite"></div>
 <label>部屋名<input id="name" type="text" placeholder="例: 会議室"></label>
+<label>この部屋の写真<input id="photo" type="file" accept="image/*" multiple></label>
+<div id="photos"></div>
 <button id="add">リストに追加</button>
 <ol id="list"></ol>
 <p id="total"></p>
-<label>写真<input id="photo" type="file" accept="image/*" multiple></label>
-<div id="photos"></div>
 <button id="pdf">PDFにして共有</button>
 <button id="reset">リセット</button>
 <small>面積からの概算です。割付や柄合わせで実際の数量は変わります。</small>
@@ -92,7 +92,7 @@ function show(){
   $('list').textContent='';
   items.forEach((x,i)=>{
     const li=document.createElement('li'),b=document.createElement('button');
-    li.textContent=`${x.name}（${x.size}）\n壁：${fmt(x.wall)}\n天井：${fmt(x.ceil)}`;
+    li.textContent=`${x.name}（${x.size}）\n壁：${fmt(x.wall)}\n天井：${fmt(x.ceil)}\n写真：${(roomPhotos[x.id]||[]).length}枚`;
     li.style.whiteSpace='pre-line';
     b.textContent='削除';b.className='del';
     b.onclick=()=>{items.splice(i,1);show()};
@@ -107,7 +107,9 @@ function show(){
   try{localStorage.setItem('hiroiList2',JSON.stringify(items))}catch(e){}
 }
 $('add').onclick=()=>{
-  items.push({...cur,name:$('name').value||`部屋${items.length+1}`,size:$('s').selectedOptions[0].text});
+  const id=Date.now();
+  if(photos.length){roomPhotos[id]=photos;photos=[];showPhotos()}
+  items.push({id,...cur,name:$('name').value||`部屋${items.length+1}`,size:$('s').selectedOptions[0].text});
   $('name').value='';clearOpenings();calc();show();
 };
 $('reset').onclick=()=>{
@@ -125,6 +127,7 @@ document.addEventListener('input',calc);
 clearOpenings();calc();show();
 
 let photos=[];
+const roomPhotos={};
 function showPhotos(){
   $('photos').textContent='';
   photos.forEach((p,i)=>{
@@ -155,15 +158,18 @@ function makePdf(){
     lines.slice(i,i+36).forEach((t,n)=>g.fillText(t,80,110+n*44,1080));
     pages.push(atob(c.toDataURL('image/jpeg',0.9).split(',')[1]));
   }
-  for(let i=0;i<photos.length;i+=2){
-    const c=document.createElement('canvas');c.width=1240;c.height=1754;
-    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1240,1754);
-    photos.slice(i,i+2).forEach((p,n)=>{
-      const k=Math.min(1080/p.naturalWidth,780/p.naturalHeight),w=p.naturalWidth*k,h=p.naturalHeight*k;
-      g.drawImage(p,(1240-w)/2,70+n*830+(780-h)/2,w,h);
-    });
-    pages.push(atob(c.toDataURL('image/jpeg',0.85).split(',')[1]));
-  }
+  [...items.map(x=>[x.name,roomPhotos[x.id]||[]]),['未追加の写真',photos]].forEach(([name,list])=>{
+    for(let i=0;i<list.length;i+=2){
+      const c=document.createElement('canvas');c.width=1240;c.height=1754;
+      const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1240,1754);
+      g.fillStyle='#000';g.font='40px sans-serif';g.fillText(name,80,90,1080);
+      list.slice(i,i+2).forEach((p,n)=>{
+        const k=Math.min(1080/p.naturalWidth,760/p.naturalHeight),w=p.naturalWidth*k,h=p.naturalHeight*k;
+        g.drawImage(p,(1240-w)/2,130+n*800+(760-h)/2,w,h);
+      });
+      pages.push(atob(c.toDataURL('image/jpeg',0.85).split(',')[1]));
+    }
+  });
   const obj=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((p,i)=>`${3+i*3} 0 R`).join(' ')}]>>`];
   pages.forEach((img,i)=>{
     const n=3+i*3,draw='q 595 0 0 842 0 0 cm /I Do Q';
