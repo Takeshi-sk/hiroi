@@ -1,9 +1,10 @@
-const CACHE_NAME = 'naisou-hiroi-v1';
+const CACHE_NAME = 'naisou-hiroi-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon.svg',
+  './favicon.png',
+  './icon-180.png',
   './icon-192.png',
   './icon-512.png'
 ];
