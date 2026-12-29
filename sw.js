@@ -1,4 +1,4 @@
-const CACHE_NAME = 'naisou-hiroi-v2';
+const CACHE_NAME = 'naisou-hiroi-v3';
 const ASSETS = [
   './',
   './index.html',

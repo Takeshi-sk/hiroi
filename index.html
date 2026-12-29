@@ -251,9 +251,10 @@ footer{text-align:center;margin-top:20px;font-size:13px;color:var(--muted)}
       <option value="byRoom">部屋ごとに配置（2〜3列自動）</option>
     </select>
   </label>
+  <button id="previewPdf" type="button" class="main sec">A4プレビュー</button>
   <div class="btn-grid">
-    <button id="previewPdf" type="button" class="main sec">A4プレビュー</button>
-    <button id="pdf" type="button" class="main">PDFにして共有</button>
+    <button id="savePdf" type="button" class="main">PDFを保存</button>
+    <button id="pdf" type="button" class="main">PDFを共有</button>
   </div>
   <div class="btn-grid">
     <button id="copyText" type="button" class="main sec">テキストコピー</button>
@@ -269,7 +270,8 @@ footer{text-align:center;margin-top:20px;font-size:13px;color:var(--muted)}
   <div class="modal-head">
     <span id="previewTitle">A4プレビュー</span>
     <div style="display:flex;gap:6px">
-      <button id="modalShare" type="button" class="btn-sm primary">共有 / 保存</button>
+      <button id="modalSave" type="button" class="btn-sm primary">保存</button>
+      <button id="modalShare" type="button" class="btn-sm primary">共有</button>
       <button id="modalClose" type="button" class="btn-sm">閉じる</button>
     </div>
   </div>
@@ -1223,25 +1225,64 @@ footer{text-align:center;margin-top:20px;font-size:13px;color:var(--muted)}
     return ap.items.length > 0 || photoCache.some(p => p.projectId === ap.id);
   }
 
-  async function shareOrSavePdf(preRenderedCanvases) {
-    if (!hasAnyOutput()) { alert('先に部屋または写真を追加してください'); return; }
-    const canvases = preRenderedCanvases || await renderPdfCanvases();
+  function buildPdfFile(canvases) {
     const bytes = canvasesToPdfBytes(canvases);
     const fname = (activeProject().title.trim().replace(/[\\/:*?"<>|]/g, '_') || 'hiroi') + '.pdf';
-    const file = new File([bytes], fname, { type: 'application/pdf' });
-    const save = () => {
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a');
-      a.href = url; a.download = file.name; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-      toast(`PDFを保存しました（A4・${canvases.length}ページ）`);
-    };
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: activeProject().title || '内装数量拾い' })
-        .catch(e => { if (e.name !== 'AbortError') save(); });
-    } else {
-      save();
+    return new File([bytes], fname, { type: 'application/pdf' });
+  }
+
+  function downloadPdfBlob(file, pageCount) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    toast(`PDFを保存しました（A4・${pageCount}ページ）`);
+  }
+
+  async function savePdf(preRenderedCanvases) {
+    if (!hasAnyOutput()) { alert('先に部屋または写真を追加してください'); return; }
+    const canvases = preRenderedCanvases || await renderPdfCanvases();
+    const file = buildPdfFile(canvases);
+    if (typeof window.showSaveFilePicker === 'function') {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: file.name,
+          types: [{ description: 'PDFファイル', accept: { 'application/pdf': ['.pdf'] } }]
+        });
+        const w = await handle.createWritable();
+        await w.write(file);
+        await w.close();
+        toast(`PDFを保存しました（A4・${canvases.length}ページ）`);
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
     }
+    downloadPdfBlob(file, canvases.length);
+  }
+
+  function runNativeShare(canvases) {
+    const file = buildPdfFile(canvases);
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] })
+        .catch(e => { if (e && e.name !== 'AbortError') downloadPdfBlob(file, canvases.length); });
+    } else {
+      downloadPdfBlob(file, canvases.length);
+    }
+  }
+
+  async function sharePdf(preRenderedCanvases) {
+    if (!hasAnyOutput()) { alert('先に部屋または写真を追加してください'); return; }
+    if (preRenderedCanvases) {
+      runNativeShare(preRenderedCanvases);
+      return;
+    }
+    const canvases = await renderPdfCanvases();
+    runNativeShare(canvases);
   }
 
   // --- Text Copy & CSV Export ---
@@ -1467,8 +1508,10 @@ footer{text-align:center;margin-top:20px;font-size:13px;color:var(--muted)}
     $('previewModal').classList.add('show');
   };
   $('modalClose').onclick = () => { $('previewModal').classList.remove('show'); lastPreviewCanvases = null; };
-  $('modalShare').onclick = () => shareOrSavePdf(lastPreviewCanvases);
-  $('pdf').onclick = () => shareOrSavePdf(null);
+  $('modalSave').onclick = () => savePdf(lastPreviewCanvases);
+  $('modalShare').onclick = () => sharePdf(lastPreviewCanvases);
+  $('savePdf').onclick = () => savePdf(null);
+  $('pdf').onclick = () => sharePdf(null);
 
   $('copyText').onclick = async () => {
     if (!activeProject().items.length) { alert('コピーする部屋がありません'); return; }
