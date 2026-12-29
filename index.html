@@ -2,210 +2,1535 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>内装数量拾い</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b6b5b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="内装拾い">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>内装数量拾い（ボード・クロス）</title>
 <style>
-:root{--bg:#eef1f0;--fg:#17302c;--box:#fff;--line:#9fb3ae;--ac:#0b6b5b}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#122220;--fg:#e4efec;--box:#1b302d;--line:#46635d;--ac:#6fd3bd}}
-body{margin:0 auto;padding:16px;max-width:480px;background:var(--bg);color:var(--fg);font-family:sans-serif}
-h1{font-size:1.4rem;border-bottom:4px double var(--ac);padding-bottom:8px}
-label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:8px}
-input,select{width:9em;font-size:16px;padding:8px;background:var(--box);color:var(--fg);border:1px solid var(--line)}
-#out{background:var(--box);border-left:6px solid var(--ac);padding:4px 14px;line-height:2}
-b{font-size:1.5rem;color:var(--ac)}
-small{display:block;margin-top:12px}
-button{width:100%;font-size:16px;padding:12px;margin:12px 0;background:var(--ac);color:var(--bg);border:0}
-#reset,.del{background:none;color:var(--fg);border:1px solid var(--line)}
-.del{width:auto;padding:4px 10px;margin:0 0 0 8px;font-size:14px}
-li{margin:8px 0}
-#reset{background:#c62828;color:#fff;border:0}
-summary{padding:10px;border:1px solid var(--ac);color:var(--ac);text-align:center;cursor:pointer}
-.op{display:flex;gap:6px;align-items:flex-end;margin:8px 0;font-size:14px}
+:root{
+  --bg:#eef1f0;--fg:#17302c;--muted:#526964;--box:#fff;--sub:#f5f8f7;
+  --line:#b7c8c3;--ac:#0b6b5b;--ac2:#095548;--warn:#b25e09;--danger:#c62828;
+  --radius:10px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --bg:#122220;--fg:#e4efec;--muted:#9eb6b0;--box:#1b302d;--sub:#162926;
+    --line:#3c5853;--ac:#6fd3bd;--ac2:#52b8a2;--warn:#f0a84b;--danger:#e05252;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0 auto;padding:14px 14px 36px;max-width:540px;
+  background:var(--bg);color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif;
+  line-height:1.45;
+}
+h1{font-size:1.35rem;margin:0 0 12px;border-bottom:4px double var(--ac);padding-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h1 small{font-size:.75rem;color:var(--muted);font-weight:normal;margin:0}
+h2{font-size:1rem;margin:0 0 10px;color:var(--ac);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card{background:var(--box);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin:12px 0}
+label.row{display:flex;justify-content:space-between;align-items:center;margin:8px 0;gap:8px;font-size:15px}
+label.row>span{flex:1;min-width:0}
+input[type=text],input[type=number],select{
+  width:11em;max-width:58%;font-size:16px;padding:8px 9px;
+  background:var(--box);color:var(--fg);border:1px solid var(--line);border-radius:6px;
+}
+input.wide,select.wide{width:100%;max-width:none}
+input[type=file]{width:100%;font-size:15px;padding:6px 0}
+.proj-bar{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.proj-bar select{flex:1;max-width:none;width:auto;min-width:0}
+.btn-sm{
+  width:auto;padding:8px 10px;margin:0;font-size:13px;border-radius:6px;
+  background:var(--sub);color:var(--fg);border:1px solid var(--line);white-space:nowrap;cursor:pointer;
+}
+.btn-sm.primary{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:bold}
+.btn-sm.danger{color:var(--danger);border-color:var(--danger);background:transparent}
+.btn-sm:disabled{opacity:.4;cursor:not-allowed}
+button.main{
+  width:100%;font-size:16px;font-weight:bold;padding:12px;margin:8px 0;
+  background:var(--ac);color:var(--bg);border:0;border-radius:8px;cursor:pointer;
+}
+button.main.sec{background:var(--sub);color:var(--fg);border:1px solid var(--line);font-weight:normal}
+button.main.danger{background:var(--danger);color:#fff}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.btn-grid button{margin:0}
+.toggles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.toggle{
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  padding:8px 4px;border:1px solid var(--line);border-radius:8px;
+  background:var(--sub);font-size:14px;cursor:pointer;user-select:none;
+}
+.toggle input{width:auto;margin:0;accent-color:var(--ac)}
+.toggle:has(input:checked){border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,var(--box));font-weight:bold}
+.op{display:flex;gap:6px;align-items:flex-end;margin:8px 0;font-size:13px}
 .op span{flex:1;min-width:0}
-.op input{display:block;width:100%;box-sizing:border-box}
-.op .del{white-space:nowrap;padding:10px 8px}
+.op input{display:block;width:100%;max-width:none;margin-top:2px}
+#out{
+  background:var(--sub);border-left:5px solid var(--ac);border-radius:6px;
+  padding:10px 12px;margin:10px 0;font-size:15px;line-height:1.7;
+}
+#out b{font-size:1.25rem;color:var(--ac)}
+#out .off{color:var(--muted);font-size:14px}
+.edit-banner{
+  display:none;background:color-mix(in srgb,var(--warn) 18%,var(--box));
+  border:1px solid var(--warn);border-radius:8px;padding:8px 10px;margin:8px 0;
+  font-size:14px;align-items:center;justify-content:space-between;gap:8px;
+}
+.edit-banner.show{display:flex}
+details{margin:10px 0}
+summary{
+  padding:10px;border:1px solid var(--ac);border-radius:8px;
+  color:var(--ac);text-align:center;cursor:pointer;font-weight:bold;list-style:none;
+}
+details[open] summary{margin-bottom:8px}
+.help-box{background:var(--box);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:14px}
+.help-box ol{padding-left:20px;margin:6px 0}
+.help-box li{margin:5px 0}
+#list{list-style:none;padding:0;margin:0}
+.room-card{
+  background:var(--sub);border:1px solid var(--line);border-radius:8px;
+  padding:10px;margin:10px 0;
+}
+.room-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.room-title{font-weight:bold;font-size:15px}
+.room-meta{font-size:12.5px;color:var(--muted);margin:3px 0 6px}
+.room-nums{font-size:14px;line-height:1.6}
+.room-actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.room-actions .btn-sm{padding:5px 8px;font-size:12.5px}
+.photo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.photo-item{
+  background:var(--box);border:1px solid var(--line);border-radius:6px;padding:6px;
+  display:flex;flex-direction:column;gap:5px;
+}
+.photo-item img{width:100%;height:110px;object-fit:contain;background:#0001;border-radius:4px}
+.photo-item input{width:100%;max-width:none;font-size:13px;padding:5px 6px}
+.photo-item .p-bar{display:flex;justify-content:space-between;align-items:center;gap:4px}
+#total{
+  background:var(--sub);border:1px solid var(--ac);border-radius:8px;
+  padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.65;white-space:pre-line;
+}
+#total:empty{display:none}
+.toast{
+  position:fixed;left:50%;bottom:20px;transform:translateX(-50%);
+  background:#17302c;color:#fff;padding:10px 16px;border-radius:20px;
+  font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:100;
+}
+.toast.show{opacity:1}
+.modal{
+  position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;
+  flex-direction:column;z-index:90;padding:12px;
+}
+.modal.show{display:flex}
+.modal-head{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  color:#fff;padding:4px 0 10px;max-width:680px;width:100%;margin:0 auto;
+}
+.modal-body{
+  flex:1;overflow:auto;max-width:680px;width:100%;margin:0 auto;
+  display:flex;flex-direction:column;gap:12px;align-items:center;padding-bottom:16px;
+}
+.modal-body img{width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+small.note{display:block;margin-top:10px;color:var(--muted);font-size:12.5px}
+footer{text-align:center;margin-top:20px;font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
-<h1>内装数量拾い（ボード・クロス）</h1>
-<details><summary>使い方</summary>
-<ol>
-<li>横幅・縦幅・天井高と開口の寸法をmmで入力します。開口は「＋ 開口を追加」でいくつでも入れられます。</li>
-<li>ボード寸法、貼り枚数、ロス率、クロス有効幅を確認します。</li>
-<li>部屋名を入れて「リストに追加」を押します。</li>
-<li>写真は「リストに追加」の前に選ぶと、その部屋に付きます。追加済みの部屋は「写真を付ける部屋」で選びます。写真はタップで削除できます。ページを閉じると消えます。</li>
-<li>「PDFにして共有」で一覧を送れます。</li>
-<li>「削除」は1部屋、「リセット」はすべて消します。</li>
-</ol>
-<p>面積からの概算です。発注前に確認してください。一覧はこの端末のブラウザに保存されます。</p>
-</details>
-<label>件名<input id="title" type="text" placeholder="例: 〇〇邸 内装"></label>
-<label>横幅 (mm)<input id="w" type="number" inputmode="numeric" min="0" step="1" value="3640"></label>
-<label>縦幅 (mm)<input id="d" type="number" inputmode="numeric" min="0" step="1" value="2730"></label>
-<label>天井高 (mm)<input id="h" type="number" inputmode="numeric" min="0" step="1" value="2400"></label>
-<div id="ops"></div>
-<button id="addop" type="button">＋ 開口を追加</button>
-<label>ボード寸法<select id="s"><option value="1.6562">3×6</option><option value="2.2022">3×8</option></select></label>
-<label>貼り枚数<select id="n"><option value="1">1枚貼り</option><option value="2">2枚貼り</option></select></label>
-<label>ボードのロス率 (%)<input id="lb" type="number" min="0" value="5"></label>
-<label>クロス有効幅 (mm)<input id="cw" type="number" min="100" step="1" value="900"></label>
-<label>クロスのロス率 (%)<input id="lc" type="number" min="0" value="10"></label>
-<div id="out" aria-live="polite"></div>
-<label>部屋名<input id="name" type="text" placeholder="例: 会議室"></label>
-<label>写真を付ける部屋<select id="target"></select></label>
-<label>この部屋の写真<input id="photo" type="file" accept="image/*" multiple></label>
-<div id="photos"></div>
-<button id="add">リストに追加</button>
-<ol id="list"></ol>
-<p id="total"></p>
-<button id="pdf">PDFにして共有</button>
-<button id="reset">リセット</button>
-<small>面積からの概算です。割付や柄合わせで実際の数量は変わります。</small>
-<footer style="text-align:center;margin-top:24px;font-size:14px">制作者：sasaki</footer>
-<script>
-const v=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
-const openings=()=>[...document.querySelectorAll('.op')].reduce((t,r)=>{
-  const [a,b,n]=[...r.querySelectorAll('input')].map(e=>Math.max(0,parseFloat(e.value)||0));
-  return t+a/1000*b/1000*n;
-},0);
-function addOpening(){
-  const r=document.createElement('div');
-  r.className='op';
-  r.innerHTML='<span>幅<input type="number" inputmode="numeric" min="0" placeholder="mm"></span><span>高さ<input type="number" inputmode="numeric" min="0" placeholder="mm"></span><span>箇所<input type="number" inputmode="numeric" min="0" value="1"></span><button type="button" class="del">削除</button>';
-  r.querySelector('button').onclick=()=>{r.remove();calc()};
-  document.getElementById('ops').append(r);
-}
-const clearOpenings=()=>{document.getElementById('ops').textContent='';addOpening()};
-function calc(){
-  const m=id=>v(id)/1000;
-  const wall=Math.max(0,2*(m('w')+m('d'))*m('h')-openings());
-  const ceil=m('w')*m('d');
-  const q=a=>({a,b:Math.ceil(a*v('n')*(1+v('lb')/100)/v('s')),c:v('cw')>0?Math.ceil(a*(1+v('lc')/100)/m('cw')):0});
-  cur={wall:q(wall),ceil:q(ceil)};
-  document.getElementById('out').innerHTML=[['壁',cur.wall],['天井',cur.ceil]].map(([t,x])=>
-    `<p>${t} <b>${x.a.toFixed(2)}</b> ㎡<br>ボード <b>${x.b}</b> 枚／クロス <b>${x.c}</b> m</p>`).join('');
-}
-const $=id=>document.getElementById(id);
-let cur,items=[];
-let photos=[];
-const roomPhotos={};
-try{items=JSON.parse(localStorage.getItem('hiroiList2'))||[]}catch(e){}
-const fmt=x=>`${x.a.toFixed(2)}㎡・ボード ${x.b}枚・クロス ${x.c}m`;
-function show(){
-  const keep=$('target').value;
-  $('target').textContent='';
-  [{id:'',name:'これから追加する部屋'},...items].forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.name;$('target').append(o)});
-  $('target').value=items.some(x=>String(x.id)===keep)?keep:'';
-  $('list').textContent='';
-  items.forEach((x,i)=>{
-    const li=document.createElement('li'),b=document.createElement('button');
-    li.textContent=`${x.name}（${x.size}）\n壁：${fmt(x.wall)}\n天井：${fmt(x.ceil)}`;
-    li.style.whiteSpace='pre-line';
-    b.textContent='削除';b.className='del';
-    b.onclick=()=>{items.splice(i,1);show()};
-    li.append(b);
-    (roomPhotos[x.id]||[]).forEach(p=>{const t=new Image();t.src=p.src;t.style.cssText='display:inline-block;max-width:45%;max-height:140px;margin:4px';t.title='タップで削除';t.onclick=()=>{if(confirm('この写真を削除しますか？')){roomPhotos[x.id]=roomPhotos[x.id].filter(q=>q!==p);show()}};li.append(t)});
-    $('list').append(li);
-  });
-  const total=(list,k)=>list.reduce((t,x)=>({a:t.a+x[k].a,b:t.b+x[k].b,c:t.c+x[k].c}),{a:0,b:0,c:0});
-  $('total').style.whiteSpace='pre-line';
-  $('total').textContent=[...new Set(items.map(x=>x.size))].map(z=>{
-    const l=items.filter(x=>x.size===z);
-    return `合計（${z}）\n壁：${fmt(total(l,'wall'))}\n天井：${fmt(total(l,'ceil'))}`;
-  }).join('\n');
-  try{localStorage.setItem('hiroiList2',JSON.stringify(items))}catch(e){}
-}
-$('add').onclick=()=>{
-  const id=Date.now();
-  if(photos.length){roomPhotos[id]=photos;photos=[];showPhotos()}
-  items.push({id,...cur,name:$('name').value||`部屋${items.length+1}`,size:$('s').selectedOptions[0].text});
-  $('name').value='';clearOpenings();calc();show();
-};
-$('reset').onclick=()=>{
-  if(!confirm('リストと入力をすべて消しますか？'))return;
-  items=[];
-  document.querySelectorAll('input').forEach(e=>e.value=e.defaultValue);
-  document.querySelectorAll('select').forEach(e=>e.selectedIndex=0);
-  try{localStorage.removeItem('hiroiTitle')}catch(e){}
-  photos=[];showPhotos();clearOpenings();calc();show();
-};
-$('addop').onclick=()=>{addOpening();calc()};
-try{$('title').value=localStorage.getItem('hiroiTitle')||''}catch(e){}
-$('title').oninput=()=>{try{localStorage.setItem('hiroiTitle',$('title').value)}catch(e){}};
-document.addEventListener('input',calc);
-clearOpenings();calc();show();
+<h1>内装数量拾い（ボード・クロス）<small id="pwaStatus"></small></h1>
 
-function showPhotos(){
-  $('photos').textContent='';
-  photos.forEach((p,i)=>{
-    const d=document.createElement('div'),b=document.createElement('button');
-    b.textContent='削除';b.className='del';
-    b.onclick=()=>{photos.splice(i,1);showPhotos()};
-    p.style.cssText='max-width:120px;max-height:120px;vertical-align:middle';
-    d.append(p,b);$('photos').append(d);
-  });
-}
-$('photo').onchange=async e=>{
-  const id=$('target').value;
-  for(const f of [...e.target.files]){
-    const img=new Image(),url=URL.createObjectURL(f);img.src=url;
-    try{await img.decode();if(id){(roomPhotos[id]=roomPhotos[id]||[]).push(img);show()}else{photos.push(img);showPhotos()}}catch(err){alert(f.name+' を読み込めませんでした')}
+<details>
+  <summary>使い方・機能ガイド</summary>
+  <div class="help-box">
+    <ol>
+      <li><strong>現場切替</strong>で案件ごとにデータを分けて保存できます。</li>
+      <li>計算対象（壁・天井・ボード・クロス）のON/OFFを選び、横幅・縦幅・天井高・開口をmmで入力します。</li>
+      <li>ボード寸法（3×6〜3×10）・種別・貼り枚数・クロス品番・備考メモを確認し、部屋名を入れて「リストに追加」を押します。</li>
+      <li>写真は圧縮して端末内（IndexedDB）に保存されるため、<strong>ページを閉じても消えません</strong>。写真ごとに一言メモも入れられます。</li>
+      <li>登録済みの部屋は「編集」「↑↓並び替え」「削除」ができます。</li>
+      <li>「PDFプレビュー／PDFにして共有」では、<strong>表形式＋A4自動フィット写真グリッド</strong>でなるべくA4 1枚に収まるように出力します。LINE用のテキストコピーやExcel用CSV出力も可能です。</li>
+    </ol>
+    <p style="margin:6px 0 0;color:var(--muted)">面積からの概算です。割付や柄合わせで実際の数量は変わるため、発注前にご確認ください。</p>
+  </div>
+</details>
+
+<div class="card">
+  <h2>現場・案件</h2>
+  <div class="proj-bar">
+    <select id="projectSelect" aria-label="現場を選択"></select>
+    <button id="newProject" type="button" class="btn-sm primary">＋新規</button>
+    <button id="delProject" type="button" class="btn-sm danger">削除</button>
+  </div>
+  <label class="row"><span>件名</span><input id="title" type="text" placeholder="例: 〇〇邸 内装"></label>
+</div>
+
+<div class="card">
+  <h2>
+    <span>寸法・仕様の入力</span>
+    <button id="clearForm" type="button" class="btn-sm">入力クリア</button>
+  </h2>
+
+  <div id="editBanner" class="edit-banner">
+    <span id="editLabel">編集中</span>
+    <button id="cancelEdit" type="button" class="btn-sm">キャンセル</button>
+  </div>
+
+  <div class="toggles" role="group" aria-label="計算対象">
+    <label class="toggle"><input id="useWall" type="checkbox" checked>壁</label>
+    <label class="toggle"><input id="useCeil" type="checkbox" checked>天井</label>
+    <label class="toggle"><input id="useBoard" type="checkbox" checked>ボード</label>
+    <label class="toggle"><input id="useCloth" type="checkbox" checked>クロス</label>
+  </div>
+
+  <label class="row"><span>横幅 (mm)</span><input id="w" type="number" inputmode="numeric" min="0" step="1" value="3640"></label>
+  <label class="row"><span>縦幅 (mm)</span><input id="d" type="number" inputmode="numeric" min="0" step="1" value="2730"></label>
+  <label class="row"><span>天井高 (mm)</span><input id="h" type="number" inputmode="numeric" min="0" step="1" value="2400"></label>
+
+  <div id="ops"></div>
+  <button id="addop" type="button" class="main sec">＋ 開口を追加</button>
+
+  <label class="row"><span>ボード寸法</span>
+    <select id="s">
+      <option value="1.6562">3×6 (910×1820)</option>
+      <option value="2.2022">3×8 (910×2420)</option>
+      <option value="2.4843">3×9 (910×2730)</option>
+      <option value="2.7573">3×10 (910×3030)</option>
+    </select>
+  </label>
+  <label class="row"><span>ボード種別</span>
+    <select id="btype">
+      <option value="PB 12.5mm">PB 12.5mm</option>
+      <option value="PB 9.5mm">PB 9.5mm</option>
+      <option value="耐水PB 12.5mm">耐水PB 12.5mm</option>
+      <option value="強化PB 12.5mm">強化PB 12.5mm</option>
+      <option value="強化PB 15mm">強化PB 15mm</option>
+      <option value="化粧ボード">化粧ボード</option>
+      <option value="">指定なし</option>
+    </select>
+  </label>
+  <label class="row"><span>貼り枚数</span>
+    <select id="n"><option value="1">1枚貼り</option><option value="2">2枚貼り</option></select>
+  </label>
+  <label class="row"><span>ボードのロス率 (%)</span><input id="lb" type="number" inputmode="decimal" min="0" value="5"></label>
+  <label class="row"><span>クロス有効幅 (mm)</span><input id="cw" type="number" inputmode="numeric" min="100" step="1" value="900"></label>
+  <label class="row"><span>クロスのロス率 (%)</span><input id="lc" type="number" inputmode="decimal" min="0" value="10"></label>
+  <label class="row"><span>クロス品番</span><input id="clothCode" type="text" placeholder="例: SP-9701"></label>
+
+  <div id="out" aria-live="polite"></div>
+
+  <label class="row"><span>部屋名</span><input id="name" type="text" placeholder="例: 会議室・LDK"></label>
+  <label class="row"><span>備考メモ</span><input id="note" type="text" placeholder="例: 梁欠きあり・北面補修"></label>
+
+  <label class="row"><span>写真を付ける部屋</span><select id="target"></select></label>
+  <label class="row"><span>現場写真を追加</span></label>
+  <input id="photo" type="file" accept="image/*" multiple>
+  <div id="photos" class="photo-grid"></div>
+
+  <button id="add" type="button" class="main">リストに追加</button>
+</div>
+
+<div class="card">
+  <h2><span>登録済みの部屋一覧</span><small id="roomCount" style="font-size:13px;color:var(--muted)"></small></h2>
+  <ol id="list"></ol>
+  <div id="total"></div>
+</div>
+
+<div class="card">
+  <h2>PDF出力・共有</h2>
+  <label class="row"><span>PDFレイアウト</span>
+    <select id="pdfMode">
+      <option value="auto">自動（A4 1枚優先・一覧＋写真）</option>
+      <option value="large2">大きめ写真（2列・一覧＋写真）</option>
+      <option value="compact3">標準グリッド（3列・一覧＋写真）</option>
+      <option value="compact4">コンパクト（4列・一覧＋写真）</option>
+      <option value="byRoom">部屋ごとに配置（2〜3列自動）</option>
+    </select>
+  </label>
+  <div class="btn-grid">
+    <button id="previewPdf" type="button" class="main sec">A4プレビュー</button>
+    <button id="pdf" type="button" class="main">PDFにして共有</button>
+  </div>
+  <div class="btn-grid">
+    <button id="copyText" type="button" class="main sec">テキストコピー</button>
+    <button id="exportCsv" type="button" class="main sec">CSV出力</button>
+  </div>
+  <button id="reset" type="button" class="main danger">この現場をリセット</button>
+</div>
+
+<small class="note">面積からの概算です。割付や柄合わせで実際の数量は変わります。データと写真はこの端末内に保存されます。</small>
+<footer>制作者：sasaki</footer>
+
+<div id="previewModal" class="modal" role="dialog" aria-modal="true" aria-label="PDFプレビュー">
+  <div class="modal-head">
+    <span id="previewTitle">A4プレビュー</span>
+    <div style="display:flex;gap:6px">
+      <button id="modalShare" type="button" class="btn-sm primary">共有 / 保存</button>
+      <button id="modalClose" type="button" class="btn-sm">閉じる</button>
+    </div>
+  </div>
+  <div id="previewBody" class="modal-body"></div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const STORAGE_KEY = 'naisouHiroiProjects_v3';
+  const DB_NAME = 'naisouHiroiPhotos_v1';
+  const STORE_NAME = 'photos';
+  const BOARD_SHORT = {'1.6562':'3×6','2.2022':'3×8','2.4843':'3×9','2.7573':'3×10'};
+
+  let db = null;
+  let store = { activeId: '', projects: [] };
+  let photoCache = []; // { id, projectId, roomId, caption, dataUrl, width, height, createdAt }
+  let cur = null;
+  let editingRoomId = null;
+  let photoQueue = Promise.resolve();
+
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 2200);
   }
-  e.target.value='';
-};
-function makePdf(){
-  const pages=[];let c,g,y,col=0;
-  const flush=()=>{if(c)pages.push(atob(c.toDataURL('image/jpeg',0.85).split(',')[1]))};
-  const page=()=>{
-    flush();c=document.createElement('canvas');c.width=1240;c.height=1754;
-    g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1240,1754);y=80;col=0;
-  };
-  const endRow=()=>{if(col){y+=420;col=0}};
-  const need=h=>{if(y+h>1690)page()};
-  const text=t=>{endRow();need(44);g.fillStyle='#000';g.font='32px sans-serif';g.fillText(t,80,y+32,1080);y+=44};
-  const images=list=>{
-    list.forEach(p=>{
-      if(!col)need(420);
-      const k=Math.min(530/p.naturalWidth,400/p.naturalHeight),w=p.naturalWidth*k,h=p.naturalHeight*k;
-      g.drawImage(p,80+col*550+(530-w)/2,y+10,w,h);
-      if(++col===2)endRow();
+
+  // --- IndexedDB for Photo Persistence ---
+  function openDb() {
+    return new Promise(resolve => {
+      if (!('indexedDB' in window)) return resolve(null);
+      let done = false;
+      const finish = v => { if (!done) { done = true; clearTimeout(timer); resolve(v); } };
+      const timer = setTimeout(() => finish(null), 1200);
+      try {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains(STORE_NAME)) {
+            const os = d.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            os.createIndex('projectId', 'projectId', { unique: false });
+          }
+        };
+        req.onsuccess = e => finish(e.target.result);
+        req.onerror = () => finish(null);
+        req.onblocked = () => finish(null);
+      } catch (e) {
+        finish(null);
+      }
     });
-    endRow();
+  }
+
+  function idbGetAllByProject(projectId) {
+    return new Promise(resolve => {
+      if (!db) return resolve(photoCache.filter(p => p.projectId === projectId));
+      try {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const idx = tx.objectStore(STORE_NAME).index('projectId');
+        const req = idx.getAll(projectId);
+        req.onsuccess = () => resolve((req.result || []).sort((a, b) => a.createdAt - b.createdAt));
+        req.onerror = () => resolve([]);
+      } catch (e) {
+        resolve([]);
+      }
+    });
+  }
+
+  function idbPut(rec) {
+    return new Promise(resolve => {
+      if (!db) return resolve();
+      try {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(rec);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (e) {
+        resolve();
+      }
+    });
+  }
+
+  function idbDelete(id) {
+    return new Promise(resolve => {
+      if (!db) return resolve();
+      try {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (e) {
+        resolve();
+      }
+    });
+  }
+
+  async function idbDeleteMany(ids) {
+    for (const id of ids) await idbDelete(id);
+  }
+
+  // --- Project Management ---
+  function createProject(title = '') {
+    return { id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), title, updatedAt: Date.now(), items: [] };
+  }
+
+  function activeProject() {
+    let p = store.projects.find(x => x.id === store.activeId);
+    if (!p) {
+      p = store.projects[0] || createProject('');
+      if (!store.projects.length) store.projects.push(p);
+      store.activeId = p.id;
+    }
+    return p;
+  }
+
+  function saveStore() {
+    const p = activeProject();
+    p.updatedAt = Date.now();
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+
+  function loadStore() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (raw && Array.isArray(raw.projects) && raw.projects.length) {
+        store = raw;
+        return;
+      }
+    } catch (e) {}
+    // Migrate legacy v2 data if present
+    const p = createProject('');
+    try {
+      p.title = localStorage.getItem('hiroiTitle') || '';
+      const old = JSON.parse(localStorage.getItem('hiroiList2') || '[]');
+      if (Array.isArray(old) && old.length) {
+        p.items = old.map(x => ({
+          id: x.id || Date.now() + Math.random(),
+          name: x.name || '部屋',
+          size: x.size || '3×6',
+          boardSize: x.size === '3×8' ? 2.2022 : 1.6562,
+          boardType: 'PB 12.5mm',
+          useWall: true, useCeil: true, useBoard: true, useCloth: true,
+          w: 0, d: 0, h: 0, openings: [], layers: 1, lb: 5, cw: 900, lc: 10,
+          clothCode: '', note: '',
+          wall: x.wall || { a: 0, b: 0, c: 0 },
+          ceil: x.ceil || { a: 0, b: 0, c: 0 }
+        }));
+      }
+    } catch (e) {}
+    store = { activeId: p.id, projects: [p] };
+    saveStore();
+  }
+
+  function renderProjects() {
+    const sel = $('projectSelect');
+    sel.textContent = '';
+    store.projects.forEach((p, idx) => {
+      const o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = (p.title.trim() || `無題の現場 ${idx + 1}`) + `（${p.items.length}室）`;
+      sel.append(o);
+    });
+    const ap = activeProject();
+    sel.value = ap.id;
+    $('title').value = ap.title || '';
+    $('delProject').disabled = store.projects.length <= 1;
+  }
+
+  // --- Openings & Calculation ---
+  const numVal = id => Math.max(0, parseFloat($(id).value) || 0);
+
+  function getOpeningsData() {
+    return [...document.querySelectorAll('.op')].map(r => {
+      const [a, b, n] = [...r.querySelectorAll('input')].map(e => Math.max(0, parseFloat(e.value) || 0));
+      return { w: a, h: b, n };
+    }).filter(o => o.w > 0 && o.h > 0 && o.n > 0);
+  }
+
+  function openingArea(list) {
+    return list.reduce((t, o) => t + (o.w / 1000) * (o.h / 1000) * o.n, 0);
+  }
+
+  function addOpening(val = { w: '', h: '', n: 1 }) {
+    const r = document.createElement('div');
+    r.className = 'op';
+    r.innerHTML =
+      '<span>幅(mm)<input type="number" inputmode="numeric" min="0" placeholder="mm"></span>' +
+      '<span>高さ(mm)<input type="number" inputmode="numeric" min="0" placeholder="mm"></span>' +
+      '<span>箇所<input type="number" inputmode="numeric" min="0"></span>' +
+      '<button type="button" class="btn-sm danger">削除</button>';
+    const ins = r.querySelectorAll('input');
+    ins[0].value = val.w ?? '';
+    ins[1].value = val.h ?? '';
+    ins[2].value = val.n ?? 1;
+    r.querySelector('button').onclick = () => { r.remove(); calc(); };
+    $('ops').append(r);
+  }
+
+  function setOpenings(list) {
+    $('ops').textContent = '';
+    if (list && list.length) list.forEach(o => addOpening(o));
+    else addOpening();
+  }
+
+  function fmtPart(part, enabled, useBoard, useCloth) {
+    if (!enabled) return '対象外';
+    const pieces = [`${part.a.toFixed(2)}㎡`];
+    if (useBoard) pieces.push(`ボード ${part.b}枚`);
+    if (useCloth) pieces.push(`クロス ${part.c}m`);
+    return pieces.join('・');
+  }
+
+  function calc() {
+    const useWall = $('useWall').checked;
+    const useCeil = $('useCeil').checked;
+    const useBoard = $('useBoard').checked;
+    const useCloth = $('useCloth').checked;
+    const wm = numVal('w') / 1000;
+    const dm = numVal('d') / 1000;
+    const hm = numVal('h') / 1000;
+    const ops = getOpeningsData();
+    const opA = openingArea(ops);
+    const wallA = useWall ? Math.max(0, 2 * (wm + dm) * hm - opA) : 0;
+    const ceilA = useCeil ? wm * dm : 0;
+    const bArea = numVal('s');
+    const layers = numVal('n');
+    const lb = numVal('lb');
+    const cwm = numVal('cw') / 1000;
+    const lc = numVal('lc');
+
+    const q = (a, on) => (!on ? { a: 0, b: 0, c: 0 } : {
+      a,
+      b: (useBoard && bArea > 0) ? Math.ceil(a * layers * (1 + lb / 100) / bArea) : 0,
+      c: (useCloth && cwm > 0) ? Math.ceil(a * (1 + lc / 100) / cwm) : 0
+    });
+
+    cur = { wall: q(wallA, useWall), ceil: q(ceilA, useCeil), opA, ops };
+
+    const rowHtml = (label, x, on) => {
+      if (!on) return `<div class="off">${label}：対象外</div>`;
+      const bStr = useBoard ? `ボード <b>${x.b}</b> 枚` : `<span class="off">ボード対象外</span>`;
+      const cStr = useCloth ? `クロス <b>${x.c}</b> m` : `<span class="off">クロス対象外</span>`;
+      return `<div>${label} <b>${x.a.toFixed(2)}</b> ㎡<br>${bStr} ／ ${cStr}</div>`;
+    };
+    $('out').innerHTML = rowHtml('壁', cur.wall, useWall) + rowHtml('天井', cur.ceil, useCeil);
+  }
+
+  // --- Photo Handling (Compress + IndexedDB) ---
+  async function compressImageFile(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = url;
+      });
+      const maxSide = 1280;
+      const ratio = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * ratio));
+      const h = Math.max(1, Math.round(img.naturalHeight * ratio));
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const dataUrl = cv.toDataURL('image/jpeg', 0.82);
+      return { dataUrl, width: w, height: h };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function photosForRoom(roomId) {
+    const pid = activeProject().id;
+    return photoCache.filter(p => p.projectId === pid && p.roomId === String(roomId));
+  }
+
+  function makePhotoCard(p) {
+    const wrap = document.createElement('div');
+    wrap.className = 'photo-item';
+    const img = document.createElement('img');
+    img.src = p.dataUrl;
+    img.alt = p.caption || '現場写真';
+    const cap = document.createElement('input');
+    cap.type = 'text';
+    cap.placeholder = '写真メモ（例: 北面補修）';
+    cap.value = p.caption || '';
+    cap.oninput = () => {
+      p.caption = cap.value;
+      idbPut(p);
+    };
+    const bar = document.createElement('div');
+    bar.className = 'p-bar';
+    const dim = document.createElement('span');
+    dim.style.cssText = 'font-size:11px;color:var(--muted)';
+    dim.textContent = `${p.width}×${p.height}`;
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'btn-sm danger';
+    del.textContent = '削除';
+    del.onclick = async () => {
+      if (!confirm('この写真を削除しますか？')) return;
+      photoCache = photoCache.filter(x => x.id !== p.id);
+      await idbDelete(p.id);
+      renderDraftPhotos();
+      renderList();
+    };
+    bar.append(dim, del);
+    wrap.append(img, cap, bar);
+    return wrap;
+  }
+
+  function renderDraftPhotos() {
+    const box = $('photos');
+    box.textContent = '';
+    const targetRoomId = editingRoomId ? String(editingRoomId) : 'draft';
+    const list = photosForRoom(targetRoomId);
+    list.forEach(p => box.append(makePhotoCard(p)));
+  }
+
+  // --- Room List & Totals ---
+  function dimSummary(x) {
+    if (!x.w && !x.d && !x.h) return '';
+    const opCnt = (x.openings || []).reduce((s, o) => s + (o.n || 0), 0);
+    const opA = openingArea(x.openings || []);
+    const base = `${x.w}×${x.d}×H${x.h}`;
+    return opCnt ? `${base} / 開口${opCnt}箇所(-${opA.toFixed(2)}㎡)` : base;
+  }
+
+  function specSummary(x) {
+    const parts = [];
+    if (x.useBoard !== false) {
+      parts.push([x.size, x.boardType, `${x.layers || 1}枚貼`].filter(Boolean).join(' '));
+    }
+    if (x.useCloth !== false && x.clothCode) parts.push(`クロス:${x.clothCode}`);
+    return parts.join(' / ');
+  }
+
+  function computeTotals(items) {
+    const groups = new Map();
+    let totalWallA = 0, totalCeilA = 0, totalWallC = 0, totalCeilC = 0;
+    items.forEach(x => {
+      totalWallA += x.wall.a;
+      totalCeilA += x.ceil.a;
+      totalWallC += x.wall.c;
+      totalCeilC += x.ceil.c;
+      if (x.useBoard !== false && (x.wall.b > 0 || x.ceil.b > 0)) {
+        const key = [x.size, x.boardType || 'ボード'].join(' / ');
+        const g = groups.get(key) || { key, wallB: 0, ceilB: 0 };
+        g.wallB += x.wall.b;
+        g.ceilB += x.ceil.b;
+        groups.set(key, g);
+      }
+    });
+    return {
+      boardGroups: [...groups.values()],
+      wallA: totalWallA, ceilA: totalCeilA,
+      wallC: totalWallC, ceilC: totalCeilC
+    };
+  }
+
+  function formatTotalsText(items) {
+    if (!items.length) return '';
+    const t = computeTotals(items);
+    const lines = ['【合計】'];
+    lines.push(`面積：壁 ${t.wallA.toFixed(2)}㎡ ／ 天井 ${t.ceilA.toFixed(2)}㎡（計 ${(t.wallA + t.ceilA).toFixed(2)}㎡）`);
+    if (t.boardGroups.length) {
+      t.boardGroups.forEach(g => {
+        lines.push(`ボード（${g.key}）：壁 ${g.wallB}枚 ＋ 天井 ${g.ceilB}枚 ＝ 計 ${g.wallB + g.ceilB}枚`);
+      });
+    }
+    if (t.wallC + t.ceilC > 0) {
+      lines.push(`クロス：壁 ${t.wallC}m ＋ 天井 ${t.ceilC}m ＝ 計 ${t.wallC + t.ceilC}m`);
+    }
+    return lines.join('\n');
+  }
+
+  function startEdit(room) {
+    editingRoomId = room.id;
+    $('useWall').checked = room.useWall !== false;
+    $('useCeil').checked = room.useCeil !== false;
+    $('useBoard').checked = room.useBoard !== false;
+    $('useCloth').checked = room.useCloth !== false;
+    $('w').value = room.w || 0;
+    $('d').value = room.d || 0;
+    $('h').value = room.h || 0;
+    setOpenings(room.openings);
+    $('s').value = String(room.boardSize || 1.6562);
+    $('btype').value = room.boardType ?? 'PB 12.5mm';
+    $('n').value = String(room.layers || 1);
+    $('lb').value = room.lb ?? 5;
+    $('cw').value = room.cw ?? 900;
+    $('lc').value = room.lc ?? 10;
+    $('clothCode').value = room.clothCode || '';
+    $('name').value = room.name || '';
+    $('note').value = room.note || '';
+    $('editLabel').textContent = `編集中：${room.name}`;
+    $('editBanner').classList.add('show');
+    $('add').textContent = '変更を保存';
+    $('target').value = String(room.id);
+    calc();
+    renderDraftPhotos();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function stopEdit(resetInputs = false) {
+    editingRoomId = null;
+    $('editBanner').classList.remove('show');
+    $('add').textContent = 'リストに追加';
+    if (resetInputs) {
+      $('name').value = '';
+      $('note').value = '';
+      setOpenings([]);
+      calc();
+    }
+    renderTargetSelect();
+    renderDraftPhotos();
+  }
+
+  function renderTargetSelect() {
+    const items = activeProject().items;
+    const sel = $('target');
+    const keep = sel.value;
+    sel.textContent = '';
+    [{ id: 'draft', name: 'これから追加する部屋' }, ...items.map(x => ({ id: String(x.id), name: x.name }))].forEach(x => {
+      const o = document.createElement('option');
+      o.value = x.id;
+      o.textContent = x.name;
+      sel.append(o);
+    });
+    if (editingRoomId) sel.value = String(editingRoomId);
+    else sel.value = items.some(x => String(x.id) === keep) ? keep : 'draft';
+  }
+
+  function renderList() {
+    const ap = activeProject();
+    const items = ap.items;
+    renderProjects();
+    renderTargetSelect();
+    $('roomCount').textContent = items.length ? `${items.length}部屋` : '未登録';
+    const ol = $('list');
+    ol.textContent = '';
+
+    items.forEach((x, i) => {
+      const li = document.createElement('li');
+      li.className = 'room-card';
+
+      const head = document.createElement('div');
+      head.className = 'room-head';
+      const title = document.createElement('div');
+      title.className = 'room-title';
+      title.textContent = `${i + 1}. ${x.name}`;
+
+      const acts = document.createElement('div');
+      acts.className = 'room-actions';
+
+      const bUp = document.createElement('button');
+      bUp.type = 'button'; bUp.className = 'btn-sm'; bUp.textContent = '↑';
+      bUp.disabled = i === 0;
+      bUp.onclick = () => { [items[i - 1], items[i]] = [items[i], items[i - 1]]; saveStore(); renderList(); };
+
+      const bDn = document.createElement('button');
+      bDn.type = 'button'; bDn.className = 'btn-sm'; bDn.textContent = '↓';
+      bDn.disabled = i === items.length - 1;
+      bDn.onclick = () => { [items[i + 1], items[i]] = [items[i], items[i + 1]]; saveStore(); renderList(); };
+
+      const bEd = document.createElement('button');
+      bEd.type = 'button'; bEd.className = 'btn-sm'; bEd.textContent = '編集';
+      bEd.onclick = () => startEdit(x);
+
+      const bDel = document.createElement('button');
+      bDel.type = 'button'; bDel.className = 'btn-sm danger'; bDel.textContent = '削除';
+      bDel.onclick = async () => {
+        if (!confirm(`「${x.name}」と添付写真を削除しますか？`)) return;
+        const delPhotos = photosForRoom(x.id);
+        photoCache = photoCache.filter(p => !(p.projectId === ap.id && p.roomId === String(x.id)));
+        await idbDeleteMany(delPhotos.map(p => p.id));
+        items.splice(i, 1);
+        if (editingRoomId === x.id) stopEdit(true);
+        saveStore();
+        renderList();
+      };
+
+      acts.append(bUp, bDn, bEd, bDel);
+      head.append(title, acts);
+
+      const meta = document.createElement('div');
+      meta.className = 'room-meta';
+      const metaParts = [specSummary(x), dimSummary(x)].filter(Boolean);
+      if (x.note) metaParts.push(`備考: ${x.note}`);
+      meta.textContent = metaParts.join(' ｜ ');
+
+      const nums = document.createElement('div');
+      nums.className = 'room-nums';
+      nums.innerHTML =
+        `壁：${fmtPart(x.wall, x.useWall !== false, x.useBoard !== false, x.useCloth !== false)}<br>` +
+        `天井：${fmtPart(x.ceil, x.useCeil !== false, x.useBoard !== false, x.useCloth !== false)}`;
+
+      li.append(head, meta, nums);
+
+      const rPhotos = photosForRoom(x.id);
+      if (rPhotos.length) {
+        const pg = document.createElement('div');
+        pg.className = 'photo-grid';
+        rPhotos.forEach(p => pg.append(makePhotoCard(p)));
+        li.append(pg);
+      }
+
+      ol.append(li);
+    });
+
+    $('total').textContent = formatTotalsText(items);
+    saveStore();
+  }
+
+  // --- PDF Generation (A4 Auto-Fit Engine) ---
+  function loadImageEl(dataUrl) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = dataUrl;
+    });
+  }
+
+  function clipText(g, str, maxW) {
+    if (!str) return '';
+    if (g.measureText(str).width <= maxW) return str;
+    let s = str;
+    while (s.length > 1 && g.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+    return s + '…';
+  }
+
+  async function renderPdfCanvases() {
+    const ap = activeProject();
+    const items = ap.items;
+    const mode = $('pdfMode').value;
+    const W = 1240, H = 1754;
+    const MX = 54, UW = W - MX * 2; // 1132
+    const TOP = 48, BOT = 1692;
+    const canvases = [];
+    let c, g, y;
+
+    const newPage = (subHeader = '') => {
+      c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      g = c.getContext('2d');
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, W, H);
+      canvases.push(c);
+      y = TOP;
+      if (subHeader) {
+        g.fillStyle = '#0b6b5b';
+        g.font = 'bold 26px sans-serif';
+        g.fillText(subHeader, MX, y + 24);
+        g.strokeStyle = '#0b6b5b';
+        g.lineWidth = 2;
+        g.beginPath(); g.moveTo(MX, y + 34); g.lineTo(W - MX, y + 34); g.stroke();
+        y += 46;
+      }
+    };
+
+    const drawMainHeader = () => {
+      const title = ap.title.trim();
+      const dateStr = new Date().toLocaleDateString('ja-JP');
+      g.fillStyle = '#0b6b5b';
+      g.fillRect(MX, y, 8, 52);
+      g.fillStyle = '#17302c';
+      g.font = 'bold 30px sans-serif';
+      g.fillText(title ? `内装数量拾い　${clipText(g, title, 760)}` : '内装数量拾い（ボード・クロス）', MX + 18, y + 32);
+      g.fillStyle = '#526964';
+      g.font = '20px sans-serif';
+      const dw = g.measureText(dateStr).width;
+      g.fillText(dateStr, W - MX - dw, y + 28);
+      g.font = '16px sans-serif';
+      const sub = '※面積からの概算です（割付・柄合わせにより変動します）';
+      const sw = g.measureText(sub).width;
+      g.fillText(sub, W - MX - sw, y + 50);
+      g.strokeStyle = '#0b6b5b';
+      g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(MX, y + 60); g.lineTo(W - MX, y + 60); g.stroke();
+      y += 72;
+    };
+
+    // Preload all needed photo images
+    const loadedMap = new Map();
+    const allProjectPhotos = photoCache.filter(p => p.projectId === ap.id);
+    for (const p of allProjectPhotos) {
+      try { loadedMap.set(p.id, await loadImageEl(p.dataUrl)); } catch (e) {}
+    }
+
+    // Helper: draw photo grid cleanly with dynamic row heights & auto-fit
+    function drawPhotoGrid(photoEntries, opts) {
+      if (!photoEntries.length) return;
+      const { cols, maxImgH, sectionTitle, isContinued } = opts;
+      const gap = cols >= 4 ? 12 : 16;
+      const cellW = Math.floor((UW - gap * (cols - 1)) / cols);
+      const pad = 8;
+      const imgMaxW = cellW - pad * 2;
+      const headerH = 26;
+      const capFont = cols >= 4 ? 15 : 17;
+
+      const drawSectionTitle = txt => {
+        g.fillStyle = '#0b6b5b';
+        g.font = 'bold 21px sans-serif';
+        g.fillText(txt, MX, y + 20);
+        y += 30;
+      };
+
+      if (sectionTitle) {
+        if (y + 30 + maxImgH * 0.6 + 50 > BOT) {
+          newPage(isContinued || '現場写真（続き）');
+        } else {
+          drawSectionTitle(sectionTitle);
+        }
+      }
+
+      for (let i = 0; i < photoEntries.length; i += cols) {
+        const row = photoEntries.slice(i, i + cols);
+        const rowHasCap = row.some(e => e.caption);
+        const footerH = rowHasCap ? 26 : 6;
+        // Measure actual scaled heights for this row (no wasted vertical whitespace!)
+        const scaled = row.map(e => {
+          const img = loadedMap.get(e.id);
+          if (!img) return { e, img: null, dw: imgMaxW, dh: 120 };
+          const k = Math.min(imgMaxW / img.naturalWidth, maxImgH / img.naturalHeight);
+          return { e, img, dw: Math.round(img.naturalWidth * k), dh: Math.round(img.naturalHeight * k) };
+        });
+        const rowImgH = Math.max(...scaled.map(s => s.dh));
+        const cellH = headerH + rowImgH + footerH + pad;
+
+        if (y + cellH > BOT) {
+          newPage(isContinued || '現場写真（続き）');
+        }
+
+        scaled.forEach((s, ci) => {
+          const cx = MX + ci * (cellW + gap);
+          // Card background & border
+          g.fillStyle = '#f9fbfa';
+          g.fillRect(cx, y, cellW, cellH);
+          g.strokeStyle = '#c5d4d0';
+          g.lineWidth = 1.2;
+          g.strokeRect(cx, y, cellW, cellH);
+
+          // Room badge header
+          g.fillStyle = '#e4efec';
+          g.fillRect(cx + 1, y + 1, cellW - 2, headerH - 1);
+          g.fillStyle = '#17302c';
+          g.font = `bold ${cols >= 4 ? 15 : 17}px sans-serif`;
+          g.fillText(clipText(g, s.e.roomLabel, cellW - 14), cx + 8, y + 19);
+
+          // Image centered horizontally & vertically in rowImgH
+          if (s.img) {
+            const ix = cx + pad + Math.floor((imgMaxW - s.dw) / 2);
+            const iy = y + headerH + 4 + Math.floor((rowImgH - s.dh) / 2);
+            g.drawImage(s.img, ix, iy, s.dw, s.dh);
+          }
+
+          // Caption
+          if (s.e.caption) {
+            g.fillStyle = '#334743';
+            g.font = `${capFont}px sans-serif`;
+            g.fillText(clipText(g, s.e.caption, cellW - 14), cx + 8, y + headerH + rowImgH + 22);
+          }
+        });
+
+        y += cellH + gap;
+      }
+    }
+
+    // Choose optimal columns & maxImgH to fit photoEntries into availH
+    function pickAutoGrid(photoEntries, availH) {
+      const N = photoEntries.length;
+      if (!N) return { cols: 2, maxImgH: 260, fits: true };
+      const minReadableH = 150;
+      let best = null;
+
+      for (const cols of [2, 3, 4]) {
+        if (cols > N && cols > 2) continue;
+        const gap = cols >= 4 ? 12 : 16;
+        const cellW = Math.floor((UW - gap * (cols - 1)) / cols);
+        const imgMaxW = cellW - 16;
+        const rows = Math.ceil(N / cols);
+        const anyCap = photoEntries.some(e => e.caption);
+        const chromePerRow = 26 + (anyCap ? 26 : 6) + 8;
+        const maxPerRowImgH = Math.floor((availH - 30 - gap * (rows - 1)) / rows) - chromePerRow;
+        if (maxPerRowImgH < minReadableH) continue;
+
+        const cappedH = Math.min(maxPerRowImgH, cols === 2 ? 420 : cols === 3 ? 320 : 240);
+        // Compute total rendered photo area to pick the nicest looking fit
+        let totalArea = 0;
+        for (const e of photoEntries) {
+          const img = loadedMap.get(e.id);
+          if (!img) continue;
+          const k = Math.min(imgMaxW / img.naturalWidth, cappedH / img.naturalHeight);
+          totalArea += (img.naturalWidth * k) * (img.naturalHeight * k);
+        }
+        if (!best || totalArea > best.totalArea) {
+          best = { cols, maxImgH: cappedH, totalArea, fits: true };
+        }
+      }
+
+      if (best) return best;
+      // Doesn't fit legibly on remaining space -> use balanced 3-col layout (or 4-col if many)
+      const fallbackCols = N >= 9 ? 4 : 3;
+      return { cols: fallbackCols, maxImgH: fallbackCols === 4 ? 210 : 250, fits: false };
+    }
+
+    // --- Table Drawing (Modes: auto, large2, compact3, compact4) ---
+    const colW = [352, 234, 273, 273]; // sum = 1132
+    const drawTableHeader = () => {
+      const headers = ['部屋名 / 仕様・備考', '寸法・開口', '壁（㎡ / ボード / クロス）', '天井（㎡ / ボード / クロス）'];
+      g.fillStyle = '#0b6b5b';
+      g.fillRect(MX, y, UW, 34);
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 17px sans-serif';
+      let x = MX;
+      headers.forEach((h, idx) => {
+        g.fillText(h, x + 8, y + 23);
+        x += colW[idx];
+      });
+      y += 34;
+    };
+
+    const drawTotalsBox = () => {
+      if (!items.length) return;
+      const lines = formatTotalsText(items).split('\n');
+      const boxH = 16 + lines.length * 25;
+      if (y + boxH > BOT) newPage('内装数量拾い（合計）');
+      g.fillStyle = '#edf5f3';
+      g.fillRect(MX, y, UW, boxH);
+      g.strokeStyle = '#0b6b5b';
+      g.lineWidth = 1.8;
+      g.strokeRect(MX, y, UW, boxH);
+      lines.forEach((ln, idx) => {
+        g.fillStyle = idx === 0 ? '#0b6b5b' : '#17302c';
+        g.font = idx === 0 ? 'bold 19px sans-serif' : 'bold 18px sans-serif';
+        g.fillText(clipText(g, ln, UW - 24), MX + 12, y + 24 + idx * 25);
+      });
+      y += boxH + 14;
+    };
+
+    newPage();
+    drawMainHeader();
+
+    if (mode === 'byRoom') {
+      // Room-by-room compact layout with auto 2-3 col photos
+      items.forEach((x, idx) => {
+        const rPhotos = photosForRoom(x.id).map(p => ({ ...p, roomLabel: x.name }));
+        const blockH = x.note ? 96 : 74;
+        if (y + blockH > BOT) newPage('内装数量拾い（続き）');
+
+        g.fillStyle = '#f3f8f6';
+        g.fillRect(MX, y, UW, blockH);
+        g.fillStyle = '#0b6b5b';
+        g.fillRect(MX, y, 6, blockH);
+        g.strokeStyle = '#c5d4d0';
+        g.lineWidth = 1;
+        g.strokeRect(MX, y, UW, blockH);
+
+        g.fillStyle = '#17302c';
+        g.font = 'bold 20px sans-serif';
+        g.fillText(clipText(g, `${idx + 1}. ${x.name}　${specSummary(x)}`, UW - 24), MX + 14, y + 25);
+        g.fillStyle = '#526964';
+        g.font = '16px sans-serif';
+        const dLine = dimSummary(x);
+        if (dLine) g.fillText(clipText(g, `寸法：${dLine}`, UW - 24), MX + 14, y + 46);
+        g.fillStyle = '#17302c';
+        g.font = '17px sans-serif';
+        const qtyLine =
+          `壁：${fmtPart(x.wall, x.useWall !== false, x.useBoard !== false, x.useCloth !== false)}　／　` +
+          `天井：${fmtPart(x.ceil, x.useCeil !== false, x.useBoard !== false, x.useCloth !== false)}`;
+        g.fillText(clipText(g, qtyLine, UW - 24), MX + 14, y + 67);
+        if (x.note) {
+          g.fillStyle = '#526964';
+          g.font = '15px sans-serif';
+          g.fillText(clipText(g, `備考：${x.note}`, UW - 24), MX + 14, y + 88);
+        }
+        y += blockH + 8;
+
+        if (rPhotos.length) {
+          const cols = rPhotos.length >= 3 ? 3 : 2;
+          drawPhotoGrid(rPhotos, { cols, maxImgH: cols === 3 ? 230 : 280, isContinued: `${x.name}（写真続き）` });
+        }
+      });
+
+      drawTotalsBox();
+
+      const draftPhotos = photosForRoom('draft').map(p => ({ ...p, roomLabel: '未追加の写真' }));
+      if (draftPhotos.length) {
+        const pick = pickAutoGrid(draftPhotos, BOT - y);
+        drawPhotoGrid(draftPhotos, { cols: pick.cols, maxImgH: pick.maxImgH, sectionTitle: '未追加の写真', isContinued: '未追加の写真（続き）' });
+      }
+    } else {
+      // Table + Totals + Bottom Photo Grid (best A4 fit!)
+      if (items.length) {
+        drawTableHeader();
+        items.forEach((x, idx) => {
+          const spec = specSummary(x);
+          const hasThird = Boolean(x.note);
+          const rowH = hasThird ? 68 : 48;
+          if (y + rowH > BOT) {
+            newPage('内装数量拾い（一覧続き）');
+            drawTableHeader();
+          }
+          g.fillStyle = idx % 2 === 1 ? '#f6faf9' : '#ffffff';
+          g.fillRect(MX, y, UW, rowH);
+          g.strokeStyle = '#c8d6d2';
+          g.lineWidth = 1;
+          g.strokeRect(MX, y, UW, rowH);
+
+          // Vertical dividers
+          let vx = MX;
+          for (let ci = 0; ci < 3; ci++) {
+            vx += colW[ci];
+            g.beginPath(); g.moveTo(vx, y); g.lineTo(vx, y + rowH); g.stroke();
+          }
+
+          // Col 0: Name / Spec / Note
+          g.fillStyle = '#17302c';
+          g.font = 'bold 17px sans-serif';
+          g.fillText(clipText(g, `${idx + 1}. ${x.name}`, colW[0] - 14), MX + 8, y + 20);
+          g.fillStyle = '#4c635e';
+          g.font = '14.5px sans-serif';
+          g.fillText(clipText(g, spec || '—', colW[0] - 14), MX + 8, y + 39);
+          if (hasThird) {
+            g.fillStyle = '#6c7f7b';
+            g.font = '13.5px sans-serif';
+            g.fillText(clipText(g, `備考: ${x.note}`, colW[0] - 14), MX + 8, y + 58);
+          }
+
+          // Col 1: Dimensions & openings
+          const x1 = MX + colW[0];
+          g.fillStyle = '#17302c';
+          g.font = '15.5px sans-serif';
+          g.fillText(clipText(g, x.w || x.d || x.h ? `${x.w}×${x.d}×H${x.h}` : '—', colW[1] - 14), x1 + 8, y + 20);
+          const opCnt = (x.openings || []).reduce((s, o) => s + (o.n || 0), 0);
+          const opA = openingArea(x.openings || []);
+          g.fillStyle = '#4c635e';
+          g.font = '14px sans-serif';
+          g.fillText(clipText(g, opCnt ? `開口${opCnt} (-${opA.toFixed(2)}㎡)` : `ロス B${x.lb ?? 5}%/C${x.lc ?? 10}%`, colW[1] - 14), x1 + 8, y + 39);
+          if (hasThird && opCnt) {
+            g.fillText(clipText(g, `ロス B${x.lb ?? 5}% / C${x.lc ?? 10}%`, colW[1] - 14), x1 + 8, y + 58);
+          }
+
+          // Col 2 & 3: Wall & Ceiling
+          const drawQtyCol = (colX, width, part, on) => {
+            if (!on) {
+              g.fillStyle = '#8aa09b';
+              g.font = '15px sans-serif';
+              g.fillText('対象外', colX + 8, y + 29);
+              return;
+            }
+            g.fillStyle = '#17302c';
+            g.font = 'bold 16.5px sans-serif';
+            g.fillText(`${part.a.toFixed(2)} ㎡`, colX + 8, y + 20);
+            g.font = '15.5px sans-serif';
+            const bPart = x.useBoard !== false ? `B ${part.b}枚` : 'B —';
+            const cPart = x.useCloth !== false ? `C ${part.c}m` : 'C —';
+            g.fillText(clipText(g, `${bPart} ／ ${cPart}`, width - 14), colX + 8, y + 40);
+          };
+          drawQtyCol(x1 + colW[1], colW[2], x.wall, x.useWall !== false);
+          drawQtyCol(x1 + colW[1] + colW[2], colW[3], x.ceil, x.useCeil !== false);
+
+          y += rowH;
+        });
+        y += 12;
+        drawTotalsBox();
+      }
+
+      // Gather all photos in room order + draft photos
+      const photoEntries = [];
+      items.forEach(x => {
+        photosForRoom(x.id).forEach(p => photoEntries.push({ ...p, roomLabel: x.name }));
+      });
+      photosForRoom('draft').forEach(p => photoEntries.push({ ...p, roomLabel: '未追加の写真' }));
+
+      if (photoEntries.length) {
+        const remH = BOT - y;
+        if (mode === 'auto') {
+          const pick = pickAutoGrid(photoEntries, remH);
+          if (!pick.fits && remH < 250) {
+            newPage('現場写真台帳');
+            const p2 = pickAutoGrid(photoEntries, BOT - y);
+            drawPhotoGrid(photoEntries, { cols: p2.cols, maxImgH: p2.maxImgH, isContinued: '現場写真台帳（続き）' });
+          } else {
+            drawPhotoGrid(photoEntries, { cols: pick.cols, maxImgH: pick.maxImgH, sectionTitle: '現場写真', isContinued: '現場写真台帳（続き）' });
+          }
+        } else {
+          const cfg = {
+            large2: { cols: 2, maxImgH: 370 },
+            compact3: { cols: 3, maxImgH: 250 },
+            compact4: { cols: 4, maxImgH: 195 }
+          }[mode] || { cols: 3, maxImgH: 250 };
+          drawPhotoGrid(photoEntries, { ...cfg, sectionTitle: '現場写真', isContinued: '現場写真台帳（続き）' });
+        }
+      }
+    }
+
+    // Stamp footer & page numbers on every page
+    const totalPages = canvases.length;
+    canvases.forEach((cv, i) => {
+      const ctx = cv.getContext('2d');
+      ctx.strokeStyle = '#d3dfdc';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(MX, 1704); ctx.lineTo(W - MX, 1704); ctx.stroke();
+      ctx.fillStyle = '#526964';
+      ctx.font = '16px sans-serif';
+      ctx.fillText('制作者：sasaki', MX, 1728);
+      const pgTxt = `${i + 1} / ${totalPages}`;
+      ctx.fillText(pgTxt, W - MX - ctx.measureText(pgTxt).width, 1728);
+    });
+
+    return canvases;
+  }
+
+  function canvasesToPdfBytes(canvases) {
+    const pages = canvases.map(c => atob(c.toDataURL('image/jpeg', 0.86).split(',')[1]));
+    const obj = [
+      '<</Type/Catalog/Pages 2 0 R>>',
+      `<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}]>>`
+    ];
+    pages.forEach((img, i) => {
+      const n = 3 + i * 3;
+      const draw = 'q 595.28 0 0 841.89 0 0 cm /I Do Q';
+      obj.push(
+        `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>`,
+        `<</Length ${draw.length}>>stream\n${draw}\nendstream`,
+        `<</Type/XObject/Subtype/Image/Width 1240/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>stream\n${img}\nendstream`
+      );
+    });
+    let out = '%PDF-1.4\n';
+    const at = obj.map((o, i) => {
+      const pos = out.length;
+      out += `${i + 1} 0 obj\n${o}\nendobj\n`;
+      return pos;
+    });
+    const x = out.length;
+    out += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n${at.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${obj.length + 1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+    return Uint8Array.from(out, ch => ch.charCodeAt(0));
+  }
+
+  function hasAnyOutput() {
+    const ap = activeProject();
+    return ap.items.length > 0 || photoCache.some(p => p.projectId === ap.id);
+  }
+
+  async function shareOrSavePdf(preRenderedCanvases) {
+    if (!hasAnyOutput()) { alert('先に部屋または写真を追加してください'); return; }
+    const canvases = preRenderedCanvases || await renderPdfCanvases();
+    const bytes = canvasesToPdfBytes(canvases);
+    const fname = (activeProject().title.trim().replace(/[\\/:*?"<>|]/g, '_') || 'hiroi') + '.pdf';
+    const file = new File([bytes], fname, { type: 'application/pdf' });
+    const save = () => {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url; a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast(`PDFを保存しました（A4・${canvases.length}ページ）`);
+    };
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: activeProject().title || '内装数量拾い' })
+        .catch(e => { if (e.name !== 'AbortError') save(); });
+    } else {
+      save();
+    }
+  }
+
+  // --- Text Copy & CSV Export ---
+  function buildShareText() {
+    const ap = activeProject();
+    const lines = [];
+    if (ap.title.trim()) lines.push(`件名：${ap.title.trim()}`);
+    lines.push(`内装数量拾い（${new Date().toLocaleDateString('ja-JP')}）`);
+    lines.push('');
+    ap.items.forEach((x, i) => {
+      lines.push(`${i + 1}. ${x.name}（${specSummary(x)}）`);
+      const ds = dimSummary(x);
+      if (ds) lines.push(`   寸法：${ds}`);
+      lines.push(`   壁：${fmtPart(x.wall, x.useWall !== false, x.useBoard !== false, x.useCloth !== false)}`);
+      lines.push(`   天井：${fmtPart(x.ceil, x.useCeil !== false, x.useBoard !== false, x.useCloth !== false)}`);
+      if (x.note) lines.push(`   備考：${x.note}`);
+    });
+    if (ap.items.length) {
+      lines.push('');
+      lines.push(formatTotalsText(ap.items));
+    }
+    return lines.join('\n');
+  }
+
+  function exportCsvFile() {
+    const ap = activeProject();
+    if (!ap.items.length) { alert('出力する部屋がありません'); return; }
+    const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = [
+      'No', '件名', '部屋名', '横幅(mm)', '縦幅(mm)', '天井高(mm)', '開口面積(㎡)',
+      'ボード寸法', 'ボード種別', '貼り枚数', 'ボードロス(%)', 'クロス幅(mm)', 'クロスロス(%)', 'クロス品番',
+      '壁対象', '壁面積(㎡)', '壁ボード(枚)', '壁クロス(m)',
+      '天井対象', '天井面積(㎡)', '天井ボード(枚)', '天井クロス(m)', '備考'
+    ];
+    const rows = [header.map(esc).join(',')];
+    ap.items.forEach((x, i) => {
+      rows.push([
+        i + 1, ap.title, x.name, x.w, x.d, x.h, openingArea(x.openings || []).toFixed(2),
+        x.size, x.boardType, x.layers, x.lb, x.cw, x.lc, x.clothCode,
+        x.useWall !== false ? '○' : '—', x.wall.a.toFixed(2), x.wall.b, x.wall.c,
+        x.useCeil !== false ? '○' : '—', x.ceil.a.toFixed(2), x.ceil.b, x.ceil.c, x.note
+      ].map(esc).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (ap.title.trim().replace(/[\\/:*?"<>|]/g, '_') || 'hiroi') + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast('CSVを出力しました');
+  }
+
+  // --- Event Listeners ---
+  $('projectSelect').onchange = async () => {
+    store.activeId = $('projectSelect').value;
+    saveStore();
+    stopEdit(false);
+    photoCache = await idbGetAllByProject(store.activeId);
+    renderList();
+    renderDraftPhotos();
   };
-  page();
-  const title=$('title').value.trim();
-  if(title)text('件名：'+title);
-  text('内装数量拾い　'+new Date().toLocaleDateString('ja-JP'));text('');
-  items.forEach(x=>{
-    const list=roomPhotos[x.id]||[];
-    need(list.length?552:132);
-    text(`${x.name}（${x.size}）`);text(`　壁：${fmt(x.wall)}`);text(`　天井：${fmt(x.ceil)}`);
-    images(list);text('');
+
+  $('newProject').onclick = async () => {
+    const name = prompt('新しい現場名（件名）を入力してください', '');
+    if (name === null) return;
+    const p = createProject(name.trim());
+    store.projects.unshift(p);
+    store.activeId = p.id;
+    saveStore();
+    stopEdit(true);
+    photoCache = [];
+    renderList();
+    renderDraftPhotos();
+    toast('新しい現場を作成しました');
+  };
+
+  $('delProject').onclick = async () => {
+    if (store.projects.length <= 1) return;
+    const ap = activeProject();
+    if (!confirm(`現場「${ap.title || '無題の現場'}」のデータをすべて削除しますか？`)) return;
+    const delIds = photoCache.filter(p => p.projectId === ap.id).map(p => p.id);
+    await idbDeleteMany(delIds);
+    store.projects = store.projects.filter(p => p.id !== ap.id);
+    store.activeId = store.projects[0].id;
+    saveStore();
+    stopEdit(true);
+    photoCache = await idbGetAllByProject(store.activeId);
+    renderList();
+    renderDraftPhotos();
+    toast('現場を削除しました');
+  };
+
+  $('title').oninput = () => {
+    activeProject().title = $('title').value;
+    saveStore();
+    renderProjects();
+  };
+
+  $('addop').onclick = () => { addOpening(); calc(); };
+
+  $('clearForm').onclick = () => {
+    stopEdit(false);
+    $('useWall').checked = true; $('useCeil').checked = true;
+    $('useBoard').checked = true; $('useCloth').checked = true;
+    $('w').value = 3640; $('d').value = 2730; $('h').value = 2400;
+    $('s').selectedIndex = 0; $('btype').selectedIndex = 0; $('n').selectedIndex = 0;
+    $('lb').value = 5; $('cw').value = 900; $('lc').value = 10;
+    $('clothCode').value = ''; $('name').value = ''; $('note').value = '';
+    setOpenings([]);
+    calc();
+  };
+
+  $('cancelEdit').onclick = () => stopEdit(true);
+
+  $('add').onclick = async () => {
+    await photoQueue;
+    calc();
+    const ap = activeProject();
+    const sizeKey = $('s').value;
+    const record = {
+      id: editingRoomId || Date.now(),
+      name: $('name').value.trim() || `部屋${ap.items.length + 1}`,
+      w: numVal('w'), d: numVal('d'), h: numVal('h'),
+      openings: getOpeningsData(),
+      useWall: $('useWall').checked,
+      useCeil: $('useCeil').checked,
+      useBoard: $('useBoard').checked,
+      useCloth: $('useCloth').checked,
+      boardSize: parseFloat(sizeKey),
+      size: BOARD_SHORT[sizeKey] || $('s').selectedOptions[0].text,
+      boardType: $('btype').value,
+      layers: numVal('n'),
+      lb: numVal('lb'),
+      cw: numVal('cw'),
+      lc: numVal('lc'),
+      clothCode: $('clothCode').value.trim(),
+      note: $('note').value.trim(),
+      wall: cur.wall,
+      ceil: cur.ceil
+    };
+
+    if (editingRoomId) {
+      const idx = ap.items.findIndex(x => x.id === editingRoomId);
+      if (idx >= 0) ap.items[idx] = record;
+      stopEdit(true);
+      toast('部屋の内容を更新しました');
+    } else {
+      // Attach any draft photos to this new room
+      const drafts = photosForRoom('draft');
+      for (const p of drafts) {
+        p.roomId = String(record.id);
+        await idbPut(p);
+      }
+      ap.items.push(record);
+      $('name').value = '';
+      $('note').value = '';
+      setOpenings([]);
+      calc();
+      toast('リストに追加しました');
+    }
+    renderList();
+    renderDraftPhotos();
+  };
+
+  $('photo').onchange = e => {
+    const files = [...e.target.files];
+    if (!files.length) return;
+    const targetId = $('target').value || 'draft';
+    const pid = activeProject().id;
+    const job = (async () => {
+      const addBtn = $('add');
+      const prevTxt = addBtn.textContent;
+      addBtn.disabled = true;
+      addBtn.textContent = '写真を圧縮中…';
+      let added = 0;
+      try {
+        for (const f of files) {
+          try {
+            const { dataUrl, width, height } = await compressImageFile(f);
+            const rec = {
+              id: 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+              projectId: pid,
+              roomId: String(targetId),
+              caption: '',
+              dataUrl, width, height,
+              createdAt: Date.now() + added
+            };
+            photoCache.push(rec);
+            await idbPut(rec);
+            added++;
+          } catch (err) {
+            alert(f.name + ' を読み込めませんでした');
+          }
+        }
+      } finally {
+        $('photo').value = '';
+        addBtn.disabled = false;
+        addBtn.textContent = editingRoomId ? '変更を保存' : prevTxt;
+      }
+      if (added) {
+        renderDraftPhotos();
+        renderList();
+        toast(`写真を${added}枚追加しました`);
+      }
+    })();
+    photoQueue = photoQueue.then(() => job);
+  };
+
+  let lastPreviewCanvases = null;
+  $('previewPdf').onclick = async () => {
+    if (!hasAnyOutput()) { alert('先に部屋または写真を追加してください'); return; }
+    lastPreviewCanvases = await renderPdfCanvases();
+    const body = $('previewBody');
+    body.textContent = '';
+    $('previewTitle').textContent = `A4プレビュー（全${lastPreviewCanvases.length}ページ）`;
+    lastPreviewCanvases.forEach((cv, idx) => {
+      const img = document.createElement('img');
+      img.src = cv.toDataURL('image/jpeg', 0.85);
+      img.alt = `A4ページ ${idx + 1}`;
+      body.append(img);
+    });
+    $('previewModal').classList.add('show');
+  };
+  $('modalClose').onclick = () => { $('previewModal').classList.remove('show'); lastPreviewCanvases = null; };
+  $('modalShare').onclick = () => shareOrSavePdf(lastPreviewCanvases);
+  $('pdf').onclick = () => shareOrSavePdf(null);
+
+  $('copyText').onclick = async () => {
+    if (!activeProject().items.length) { alert('コピーする部屋がありません'); return; }
+    const txt = buildShareText();
+    try {
+      await navigator.clipboard.writeText(txt);
+      toast('LINE・メール用にコピーしました');
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = txt; document.body.append(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+      toast('テキストをコピーしました');
+    }
+  };
+
+  $('exportCsv').onclick = exportCsvFile;
+
+  $('reset').onclick = async () => {
+    if (!confirm('この現場のリスト・写真・入力をすべて消しますか？')) return;
+    const ap = activeProject();
+    const delIds = photoCache.filter(p => p.projectId === ap.id).map(p => p.id);
+    await idbDeleteMany(delIds);
+    photoCache = photoCache.filter(p => p.projectId !== ap.id);
+    ap.items = [];
+    ap.title = '';
+    $('title').value = '';
+    $('clearForm').click();
+    saveStore();
+    renderList();
+    renderDraftPhotos();
+    toast('この現場をリセットしました');
+  };
+
+  document.addEventListener('input', e => {
+    if (['w', 'd', 'h', 's', 'btype', 'n', 'lb', 'cw', 'lc'].includes(e.target.id) || e.target.closest('.op')) calc();
   });
-  $('total').textContent.split('\n').forEach(text);
-  if(photos.length){text('');need(464);text('未追加の写真');images(photos)}
-  flush();
-  const obj=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((p,i)=>`${3+i*3} 0 R`).join(' ')}]>>`];
-  pages.forEach((img,i)=>{
-    const n=3+i*3,draw='q 595 0 0 842 0 0 cm /I Do Q';
-    obj.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`,
-      `<</Length ${draw.length}>>stream\n${draw}\nendstream`,
-      `<</Type/XObject/Subtype/Image/Width 1240/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>stream\n${img}\nendstream`);
+  document.addEventListener('change', e => {
+    if (['useWall', 'useCeil', 'useBoard', 'useCloth', 's', 'n'].includes(e.target.id)) calc();
   });
-  let out='%PDF-1.4\n';
-  const at=obj.map((o,i)=>{const p=out.length;out+=`${i+1} 0 obj\n${o}\nendobj\n`;return p});
-  const x=out.length;
-  out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n${at.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${obj.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
-  return Uint8Array.from(out,ch=>ch.charCodeAt(0));
-}
-$('pdf').onclick=()=>{
-  if(!items.length&&!photos.length){alert('先にリストか写真を追加してください');return}
-  const file=new File([makePdf()],($('title').value.trim().replace(/[\\/:*?"<>|]/g,'_')||'hiroi')+'.pdf',{type:'application/pdf'});
-  const save=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click()};
-  if(navigator.canShare&&navigator.canShare({files:[file]}))
-    navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')save()});
-  else save();
-};
+
+  // --- PWA Service Worker ---
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').then(() => {
+      $('pwaStatus').textContent = 'オフライン対応';
+    }).catch(() => {});
+  }
+
+  // --- Init ---
+  async function init() {
+    loadStore();
+    setOpenings([]);
+    calc();
+    renderList();
+    renderDraftPhotos();
+    db = await openDb();
+    if (db) {
+      photoCache = await idbGetAllByProject(activeProject().id);
+      renderList();
+      renderDraftPhotos();
+    }
+  }
+  init();
+})();
 </script>
 </body>
 </html>

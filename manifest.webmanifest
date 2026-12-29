@@ -1,0 +1,28 @@
+{
+  "name": "内装数量拾い（ボード・クロス）",
+  "short_name": "内装拾い",
+  "description": "建設現場向け ボード・クロス数量拾い＆A4写真付きPDF出力アプリ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#eef1f0",
+  "theme_color": "#0b6b5b",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
